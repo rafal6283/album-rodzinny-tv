@@ -152,6 +152,7 @@ sealed class Scherm {
     class Przeglad(scope: CoroutineScope) : Scherm() { val staat = PrzegladStaat(scope) }
     class Duplikaty(scope: CoroutineScope) : Scherm() { val staat = DuplikatyStaat(scope) }
     class PrzedUrodzeniem(scope: CoroutineScope) : Scherm() { val staat = PrzedUrodzeniemStaat(scope) }
+    class PodobneOsoby(scope: CoroutineScope) : Scherm() { val staat = PodobneOsobyStaat(scope) }
     class Kosz(scope: CoroutineScope) : Scherm() { val res = Resultaten(scope).also { it.start { s -> Immich.kosz(s) } } }
     class Popraw(osobaId: String, imie: String, scope: CoroutineScope, val wyborGlownego: Boolean = false) : Scherm() { val staat = PoprawStaat(osobaId, imie, scope) }
     class Powroty(scope: CoroutineScope) : Scherm() { val staat = PowrotyStaat(scope) }
@@ -162,7 +163,8 @@ sealed class Scherm {
     /** sekcja Filmy: kolejność, przejście do daty, losowo */
     class Filmy(scope: CoroutineScope) : Scherm() { val staat = FilmyStaat(scope) }
     class Lijst(val titel: String, val sub: String?, val perDag: Boolean, scope: CoroutineScope, val losowyPokaz: Boolean = false,
-                val osoba: Pair<String, String>? = null, laad: suspend (Int) -> Pagina) : Scherm() {
+                val osoba: Pair<String, String>? = null, val zaznaczanie: Boolean = false, val akcjeDnia: Boolean = false,
+                laad: suspend (Int) -> Pagina) : Scherm() {
         val res = Resultaten(scope).also { it.start(laad) }
     }
 }
@@ -441,6 +443,8 @@ private fun FotosApp(finish: () -> Unit, herstart: () -> Unit, testIndex: Int = 
     // kanały na ekranie głównym: odśwież przy starcie (i zaplanuj okresowo); po zmianie ustawienia od razu
     val kanalyWl = Instellingen.kanaly
     androidx.compose.runtime.LaunchedEffect(kanalyWl) { kotlinx.coroutines.delay(2500); Kanaly.odswiezWTle(appCtx) }
+    // „Co nowego” po aktualizacji (raz na wersję)
+    androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(1500); CoNowego.sprawdz(appCtx) }
     val zSzukania = WejscieSzukaj.zapytanie
     androidx.compose.runtime.LaunchedEffect(zSzukania) {
         val q = zSzukania ?: return@LaunchedEffect
@@ -674,6 +678,7 @@ private fun FotosApp(finish: () -> Unit, herstart: () -> Unit, testIndex: Int = 
                         is Scherm.Przeglad -> PrzegladScherm(scherm.staat, nav)
                         is Scherm.Duplikaty -> DuplikatyScherm(scherm.staat)
                         is Scherm.PrzedUrodzeniem -> PrzedUrodzeniemScherm(scherm.staat, nav)
+                        is Scherm.PodobneOsoby -> PodobneOsobyScherm(scherm.staat, nav)
                         is Scherm.Kosz -> KoszScherm(scherm, nav)
                         is Scherm.Powroty -> PowrotyScherm(scherm.staat, nav)
                         is Scherm.Kolory -> KoloryScherm(nav)
@@ -729,6 +734,7 @@ private fun FotosApp(finish: () -> Unit, herstart: () -> Unit, testIndex: Int = 
         // menu podręczne (przytrzymanie OK) i okna z niego — nad wszystkim, także nad przeglądarką
         PodreczneWarstwa()
         EdytorWarstwa()
+        CoNowegoWarstwa()
         EdycjaKomunikat(Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
     }
 }

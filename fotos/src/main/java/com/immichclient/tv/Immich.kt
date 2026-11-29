@@ -663,6 +663,30 @@ object Immich {
             .put("createdAfter", od.toString()).put("visibility", "timeline").put("withExif", true))))
     }
 
+    /**
+     * Porządki → Podejrzane: wyszukiwanie po znaczeniu (CLIP) — np. zrzuty ekranu, dokumenty, rozmazane. Wyniki od
+     * najbardziej pasujących; tylko dwie strony (dalej to już zwykłe zdjęcia).
+     */
+    suspend fun podejrzane(zapytanie: String, strona: Int): Pagina {
+        val body = JSONObject().put("query", zapytanie).put("language", "en").put("size", 100).put("page", strona)
+            .put("visibility", "timeline").put("type", "IMAGE")
+        val p = pagina(JSONObject(post("/search/smart", body)))
+        return if (strona >= 2) p.copy(volgende = null) else p
+    }
+
+    /** Zdjęcia bez miejsca (bez współrzędnych / miasta), od najnowszych — do ustawienia miejsca całym dniom. */
+    suspend fun bezMiejsca(strona: Int): Pagina = withContext(Dispatchers.Default) {
+        val p = pagina(JSONObject(post("/search/metadata", JSONObject().put("size", 250).put("page", strona).put("order", "desc")
+            .put("visibility", "timeline").put("city", JSONObject.NULL).put("withExif", true))))
+        p.copy(assets = p.assets.filter { it.lat == null })
+    }
+
+    /** Zdjęcia i filmy, które nie są w żadnym albumie, od najnowszych. */
+    suspend fun spozaAlbumow(strona: Int): Pagina = withContext(Dispatchers.Default) {
+        pagina(JSONObject(post("/search/metadata", JSONObject().put("size", 250).put("page", strona).put("order", "desc")
+            .put("visibility", "timeline").put("isNotInAlbum", true).put("withExif", true))))
+    }
+
     /** Grupy duplikatów wykrytych przez Immich: (id grupy, zdjęcia). */
     suspend fun duplikaty(): List<Pair<String, List<Asset>>> = withContext(Dispatchers.Default) {
         val a = JSONArray(get("/duplicates"))
@@ -840,6 +864,20 @@ object Immich {
 
     /** Jedno zdjęcie po id (kafelek kanału na ekranie głównym). */
     suspend fun zasob(id: String): Asset = withContext(Dispatchers.Default) { asset(JSONObject(get("/assets/$id"))) }
+
+    /** Wspólne zdjęcia i filmy dwóch osób (rocznica pary), od najstarszych. */
+    suspend fun wspolneZdjecia(a: String, b: String): List<Asset> = withContext(Dispatchers.Default) {
+        val body = JSONObject().put("size", 1000).put("page", 1).put("order", "asc").put("withExif", true).put("personIds", JSONArray(listOf(a, b)))
+        val l = JSONObject(post("/search/metadata", body)).getJSONObject("assets").getJSONArray("items")
+        List(l.length()) { asset(l.getJSONObject(it)) }
+    }
+
+    /** Najnowsze ulubione (nocne wczytywanie). */
+    suspend fun ulubioneNajnowsze(n: Int): List<Asset> = withContext(Dispatchers.Default) {
+        val body = JSONObject().put("size", n).put("page", 1).put("order", "desc").put("isFavorite", true).put("withExif", true)
+        val a = JSONObject(post("/search/metadata", body)).getJSONObject("assets").getJSONArray("items")
+        List(a.length()) { asset(a.getJSONObject(it)) }
+    }
 
     /** Najnowsze zdjęcia i filmy z osi czasu (kanał „Najnowsze zdjęcia”). */
     suspend fun najnowsze(n: Int): List<Asset> = withContext(Dispatchers.Default) {

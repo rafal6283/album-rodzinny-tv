@@ -689,7 +689,8 @@ fun HerinneringenRij(nav: Nav) {
 fun UrodzinyRij(nav: Nav) {
     LaunchedEffect(Unit) { Urodziny.laduj() }
     val lista = Urodziny.lista
-    if (lista.isEmpty()) return
+    val pary = androidx.compose.runtime.remember(RocznicePar.wersja) { RocznicePar.nadchodzace() }
+    if (lista.isEmpty() && pary.isEmpty()) return
     Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(150.dp)) {
             Text(stringResource(R.string.urodziny), style = MaterialTheme.typography.displaySmall, maxLines = 2)
@@ -700,6 +701,7 @@ fun UrodzinyRij(nav: Nav) {
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            items(pary, key = { "para" + it.para.a + it.para.b }) { w -> RocznicaKarta(w, nav) }
             items(lista, key = { it.osoba.id }) { w -> UrodzinyKarta(w, nav) }
         }
     }

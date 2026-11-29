@@ -113,6 +113,9 @@ object Edytor {
         p += Podreczne.Pozycja(s(R.string.edytor_ulubione_usun_akcja)) { ulubioneUsunWszystkie(l) }
         p += Podreczne.Pozycja(s(R.string.album_akcja)) { Podreczne.doAlbumu = ids }
         p += Podreczne.Pozycja(s(R.string.dodaj_osobe_zbiorczo, l.size)) { DodajOsobe.otworz(l) }
+        // pocztówka / kolaż z 2–9 zdjęć (bez filmów)
+        val zdj = l.filter { !it.video }
+        if (zdj.size in 2..9) p += Podreczne.Pozycja(s(R.string.kolaz_akcja, zdj.size)) { Kolaz.zdjecia = zdj }
         // osoby: w osi czasu osoby — „to nie ona” / „to ktoś inny”; wszędzie — odepnij albo przepisz wybraną osobę
         Podreczne.osobaKontekst?.let { (oid, imie, _) ->
             p += Podreczne.Pozycja(s(R.string.zbiorczo_nie_ta, imie.ifBlank { "…" }, l.size)) { Podreczne.odepnijOsobeZ(ids, oid) }

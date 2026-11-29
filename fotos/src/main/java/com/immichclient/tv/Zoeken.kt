@@ -653,6 +653,23 @@ fun LijstScherm(scherm: Scherm.Lijst, nav: Nav) {
         }
         LaunchedEffect(oid) { Podreczne.osobaUr = DatyUrodzin.dla(oid) }
     }
+    // Porządki (bez miejsca, spoza albumów): w menu zdjęcia operacje na całym dniu
+    if (scherm.akcjeDnia) androidx.compose.runtime.DisposableEffect(scherm) {
+        val dodatki: (Asset) -> List<Podreczne.Pozycja> = { a ->
+            val dzien = res.assets.filter { it.datum.toLocalDate() == a.datum.toLocalDate() }
+            listOf(
+                Podreczne.Pozycja(Taal.s(R.string.dzien_zaznacz, dzien.size)) {
+                    dzien.filter { !Udostepnianie.zawiera(it) }.forEach { Udostepnianie.przelacz(it) }
+                    Udostepnianie.tryb = true
+                    Edycja.komunikat = Taal.s(R.string.podreczne_zaznaczone, Udostepnianie.koszyk.size)
+                },
+                Podreczne.Pozycja(Taal.s(R.string.dzien_miejsce, dzien.size)) { Edytor.miejsce = dzien.map { it.id } },
+                Podreczne.Pozycja(Taal.s(R.string.dzien_album, dzien.size)) { Podreczne.doAlbumu = dzien.map { it.id } },
+            )
+        }
+        Podreczne.dodatkiZdjecia = dodatki
+        onDispose { if (Podreczne.dodatkiZdjecia === dodatki) Podreczne.dodatkiZdjecia = null }
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val breedte = breedteVoor(maxWidth.value)
         val rijHoogte = Instellingen.rijMaat.hoogte
@@ -683,6 +700,16 @@ fun LijstScherm(scherm: Scherm.Lijst, nav: Nav) {
                         },
                         leadingIcon = { androidx.tv.material3.Icon(androidx.compose.material.icons.Icons.Filled.Shuffle, null, Modifier.size(18.dp)) },
                         tekst = stringResource(R.string.pokaz_losowo),
+                    )
+                    if (scherm.zaznaczanie && scherm.osoba == null && res.assets.isNotEmpty() && !Instellingen.trybDzieciecy) Keuze(
+                        selected = false,
+                        onClick = {
+                            res.assets.filter { !Udostepnianie.zawiera(it) }.forEach { Udostepnianie.przelacz(it) }
+                            if (Udostepnianie.koszyk.isNotEmpty()) Udostepnianie.tryb = true
+                            Edycja.komunikat = Taal.s(R.string.podreczne_zaznaczone, Udostepnianie.koszyk.size)
+                        },
+                        leadingIcon = { androidx.tv.material3.Icon(androidx.compose.material.icons.Icons.Filled.DoneAll, null, Modifier.size(18.dp)) },
+                        tekst = stringResource(R.string.przed_ur_zaznacz),
                     )
                     scherm.osoba?.takeIf { res.assets.isNotEmpty() && !Instellingen.trybDzieciecy }?.let { (oid, imie) ->
                         // wszystkie naraz: zaznacz (potem przytrzymanie OK = operacje zbiorcze) albo odepnij od razu

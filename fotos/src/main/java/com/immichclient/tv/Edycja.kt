@@ -200,7 +200,7 @@ fun cyfraKlawisza(kod: Int): Int? = when (kod) {
  * przyciski są po prawej, nie pod spodem); cyfry z pilota wpisują wartość wprost (np. rok 1987); OK w polu zapisuje.
  */
 @Composable
-fun DataUrodzin(kto: String, poczatek: LocalDate?, sluit: () -> Unit, zapisz: (LocalDate?) -> Unit) {
+fun DataUrodzin(kto: String, poczatek: LocalDate?, sluit: () -> Unit, tytul: String? = null, zapisz: (LocalDate?) -> Unit) {
     Lagen.Open()
     val start = poczatek ?: LocalDate.of(1990, 1, 1)
     var d by remember { mutableIntStateOf(start.dayOfMonth) }
@@ -237,7 +237,7 @@ fun DataUrodzin(kto: String, poczatek: LocalDate?, sluit: () -> Unit, zapisz: (L
     LaunchedEffect(Unit) { delay(40); runCatching { pola[0].requestFocus() } }
     Box(Modifier.fillMaxSize().background(Color(0xF20A0A0A)).focusVangen().padding(horizontal = 64.dp, vertical = 40.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.osoba_urodziny), style = MaterialTheme.typography.displaySmall)
+            Text(tytul ?: stringResource(R.string.osoba_urodziny), style = MaterialTheme.typography.displaySmall)
             Text(kto + "  ·  " + stringResource(R.string.data_hint), style = MaterialTheme.typography.bodyLarge, color = Kleur.zacht)
             Row(Modifier.padding(vertical = 18.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 val miesiace = remember { java.time.format.DateTimeFormatter.ofPattern("LLLL", Taal.locale) }

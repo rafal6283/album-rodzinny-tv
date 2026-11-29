@@ -69,7 +69,10 @@ object Kanaly {
     fun odswiezWTle(c: Context) {
         val app = c.applicationContext
         zaplanuj(app)
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { odswiez(app) }.onFailure { Log.w(TAG, "odświeżanie", it) } }
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching { odswiez(app) }.onFailure { Log.w(TAG, "odświeżanie", it) }
+            runCatching { NocneWczytywanie.mozeTeraz(app) }.onFailure { Log.w(TAG, "nocne", it) }
+        }
     }
 
     fun zaplanuj(c: Context) {
@@ -308,6 +311,7 @@ class KanalyJob : JobService() {
         if (Zdalnie.tailscaleStart(applicationContext)) Zdalnie.polacz(applicationContext)
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching { Kanaly.odswiez(applicationContext) }.onFailure { Log.w("Kanaly", "job", it) }
+            runCatching { NocneWczytywanie.mozeTeraz(applicationContext) }.onFailure { Log.w("Kanaly", "nocne", it) }
             jobFinished(p, false)
         }
         return true

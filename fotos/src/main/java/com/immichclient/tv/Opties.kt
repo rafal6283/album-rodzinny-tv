@@ -70,6 +70,8 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
     var bevestig by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var groetInvoer by remember { mutableStateOf(false) }
+    var kodUstawien by remember { mutableStateOf(false) }
+    var wczytajUstawienia by remember { mutableStateOf(false) }
     var muzykaInvoer by remember { mutableStateOf(false) }
     /** edycja adresu zdalnego: "immich" / "synology" / null */
     var zdalnyInvoer by remember { mutableStateOf<String?>(null) }
@@ -402,6 +404,7 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
             Actie(stringResource(R.string.rechten_titel), stand) { Rechten.open = true; scope.launch { Rechten.controleer() } }
         }
         item { Actie(stringResource(R.string.opnieuw_koppelen), stringResource(R.string.opnieuw_koppelen_uitleg)) { opnieuwKoppelen() } }
+        item { Actie(stringResource(R.string.co_nowego_ustawienia), Update.versie(ctx)) { CoNowego.pokaz = true } }
 
         // dostęp zdalny: drugi adres (Tailscale), automatyczne łączenie Tailscale w tle
         groep(R.string.groep_zdalnie)
@@ -423,6 +426,23 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
         item {
             Actie(stringResource(R.string.tailscale_zawsze), stringResource(R.string.tailscale_zawsze_uitleg)) { instrukcjaTailscale = !instrukcjaTailscale }
         }
+        schakel(R.string.oszczedny, R.string.oszczedny_uitleg, uitAan, Instellingen.oszczednyZdalnie) { Instellingen.oszczednyZdalnie = it }
+        schakel(R.string.nocne, R.string.nocne_uitleg, uitAan, Instellingen.nocneWczytywanie) { Instellingen.nocneWczytywanie = it }
+        if (Instellingen.nocneWczytywanie) item {
+            val kiedy = NocneWczytywanie.ostatnio(ctx).takeIf { it > 0 }?.let {
+                java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime().format(Formaat.dagJaar) +
+                    " " + java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalTime().withNano(0).withSecond(0)
+            } ?: stringResource(R.string.nog_niets)
+            Actie(stringResource(R.string.nocne_teraz), stringResource(R.string.nocne_ostatnio, kiedy)) {
+                Edycja.komunikat = ctx.getString(R.string.nocne_trwa)
+                Edycja.zakres.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    val n = runCatching { NocneWczytywanie.wykonaj(ctx.applicationContext) }.getOrDefault(0)
+                    Edycja.komunikat = ctx.getString(R.string.nocne_gotowe, n)
+                }
+            }
+        }
+        item { Actie(stringResource(R.string.przenies_pokaz), stringResource(R.string.przenies_pokaz_uitleg)) { kodUstawien = true } }
+        item { Actie(stringResource(R.string.przenies_wczytaj), stringResource(R.string.przenies_wczytaj_uitleg)) { wczytajUstawienia = true } }
         if (instrukcjaTailscale) item {
             Text(stringResource(R.string.tailscale_instrukcja), style = MaterialTheme.typography.bodyMedium, color = Kleur.zacht,
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp))
@@ -512,6 +532,11 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
     }
     if (groetInvoer) TekstInvoer(stringResource(R.string.begroeting), Instellingen.groetTekst, actie = stringResource(R.string.actie_klaar), sluit = { groetInvoer = false }) {
         Instellingen.groetTekst = it; groetInvoer = false
+    }
+    if (kodUstawien) KodUstawienOkno { kodUstawien = false }
+    if (wczytajUstawienia) TekstInvoer(stringResource(R.string.przenies_wczytaj), "", actie = stringResource(R.string.przenies_wczytaj_ok), sluit = { wczytajUstawienia = false }) { kod ->
+        if (PrzeniesienieUstawien.wczytaj(ctx, kod)) { wczytajUstawienia = false; PrzeniesienieUstawien.uruchomOdNowa(ctx) }
+        else Edycja.komunikat = ctx.getString(R.string.przenies_zly_kod)
     }
 }
 

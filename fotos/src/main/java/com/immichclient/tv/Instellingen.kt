@@ -88,6 +88,10 @@ object Instellingen {
     var kanalyKolejnosc by keuze("kanaly_kolejnosc", KanalyKolejnosc.JAK_W_APLIKACJI)
     /** pionowe filmy HDR przez SurfaceView (zachowują HDR); wyłączyć, jeśli telewizor pokazuje je obrócone na bok */
     var pionoweHdr by bool("pionowe_hdr", true)
+    /** tryb oszczędny przy połączeniu zdalnym (domyślnie wyłączony) */
+    var oszczednyZdalnie by bool("oszczedny_zdalnie", false)
+    /** nocne wczytywanie miniatur i podglądów (Tego dnia, ulubione, najnowsze) */
+    var nocneWczytywanie by bool("nocne_wczytywanie", true)
     /** kanały na ekranie głównym Android TV (najnowsze, losowe, tego dnia) */
     var kanaly by bool("kanaly", true)
     /** album pokazywany jako własny kanał na ekranie głównym (pusty = brak) */

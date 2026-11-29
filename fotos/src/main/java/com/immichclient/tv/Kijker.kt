@@ -309,6 +309,7 @@ fun Kijker(staat: KijkerStaat, opKaart: ((Asset) -> Unit)? = null, sluit: (Asset
         val loader = SingletonImageLoader.get(ctx)
         fun laad(d: Int) { staat.bron.op(staat.index + d)?.takeIf { !it.video }?.let { loader.enqueue(previewVerzoek(ctx, it.id)) } }
         laad(1)
+        if (Oszczednie.aktywny) return@LaunchedEffect // tryb oszczędny (zdalnie): tylko następne
         delay(300); laad(-1)
         delay(700); laad(2)
     }
@@ -663,7 +664,7 @@ private fun Beeld(a: Asset, staat: KijkerStaat, actief: Boolean, zicht: () -> Fl
         AsyncImage(beeld(Immich.thumb(a.id)), null, mod, contentScale = ContentScale.Fit)
         if (!a.video) AsyncImage(preview(a.id), null, mod, contentScale = ContentScale.Fit)
         // powiększone: wersja w pełnej rozdzielczości (Immich „fullsize”, do 4K) nad podglądem, gdy się wczyta
-        if (!a.video && actief && staat.zoom > 1f) {
+        if (!a.video && actief && staat.zoom > 1f && !Oszczednie.aktywny) {
             val ctx = LocalContext.current
             val pelny = remember(a.id) {
                 coil3.request.ImageRequest.Builder(ctx).data(Immich.pelny(a.id)).size(3840, 3840)
@@ -719,7 +720,7 @@ private fun Video(a: Asset, staat: KijkerStaat, zrodlo: String = a.id, live: Boo
         val hdrEkran = runCatching {
             ctx.getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(android.view.Display.DEFAULT_DISPLAY).hdrCapabilities.supportedHdrTypes.isNotEmpty()
         }.getOrDefault(false)
-        var oryginal = !live && !Synology.jestSyno(zrodlo) && Rechten.ontbreekt?.contains("asset.download") != true && when (Instellingen.wideoJakosc) {
+        var oryginal = !live && !Synology.jestSyno(zrodlo) && !Oszczednie.aktywny && Rechten.ontbreekt?.contains("asset.download") != true && when (Instellingen.wideoJakosc) {
             WideoJakosc.ORYGINAL -> true; WideoJakosc.AUTO -> hdrEkran; WideoJakosc.SERWER -> false
         }
         speler.setMediaItem(MediaItem.fromUri(if (oryginal) Immich.videoOryginal(zrodlo) else Immich.video(zrodlo)))

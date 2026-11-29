@@ -49,6 +49,8 @@ object Podreczne {
     var osobaKontekst: Triple<String, String, Any>? = null
     /** data urodzenia osoby z osi czasu na ekranie: kafelki sprzed niej mają znacznik, podpowiedzi przy „ktoś inny” */
     var osobaUr by mutableStateOf<java.time.LocalDate?>(null)
+    /** dodatkowe pozycje menu zdjęcia od bieżącego ekranu (np. „Zaznacz cały dzień”, „Miejsce dla całego dnia”) */
+    var dodatkiZdjecia: ((Asset) -> List<Pozycja>)? = null
     /** zdjęcie (id) i osoba, której twarz przepisać do innej osoby (lista wyboru w [PodreczneWarstwa]) */
     var przepisanie by mutableStateOf<Pair<List<String>, String>?>(null)
     /** zaznaczone zdjęcia: wybór osoby do odpięcia / osoby, którą przepisać do innej */
@@ -162,6 +164,7 @@ object Podreczne {
             p += Pozycja(s(R.string.osoba_nie_ta, imie.ifBlank { "…" })) { odepnijOsobe(a.id, oid) { Edycja.odpiete[a.id] = true } }
             p += Pozycja(s(R.string.osoba_inna)) { przepisanie = listOf(a.id) to oid }
         }
+        if (!Instellingen.trybDzieciecy) dodatkiZdjecia?.invoke(a)?.let { p += it }
         // edycja: data, miejsce, opis, ocena, archiwum, „nie we wspomnieniach”, kosz
         if (!Instellingen.trybDzieciecy) p += Edytor.pozycjeZdjecia(a)
         pokaz?.let { f -> p += Pozycja(s(R.string.pokaz_od_tego)) { f(a) } }
@@ -217,6 +220,13 @@ object Podreczne {
             p += Pozycja(s(R.string.edytuj_osobe)) { osobaEdycja = id to nazwa }
             p += Pozycja(s(R.string.popraw_przycisk)) { n.open(Scherm.Popraw(id, nazwa, n.scope)) }
             p += Pozycja(s(R.string.glowne_zmien)) { n.open(Scherm.Popraw(id, nazwa, n.scope, wyborGlownego = true)) }
+            // rocznica pary (ślubu): z drugą osobą i datą; zapamiętana na telewizorze
+            val para = RocznicePar.dla(id)
+            if (para != null) {
+                val inna = if (para.a == id) para.imieB else para.imieA
+                p += Pozycja(s(R.string.para_pokaz, inna)) { RocznicePar.pokaz(n, para) }
+                p += Pozycja(s(R.string.para_usun, inna)) { RocznicePar.usun(id); komunikat(s(R.string.para_usunieta)) }
+            } else if (nazwa.isNotBlank()) p += Pozycja(s(R.string.para_dodaj)) { RocznicePar.partner = null; RocznicePar.edycja = id to nazwa }
             p += Pozycja(s(R.string.podreczne_ukryj)) {
                 Edycja.zakres.launch {
                     runCatching { Immich.ukryjOsobe(id, true) }
@@ -257,7 +267,7 @@ fun PodreczneWarstwa() {
     // po zamknięciu menu i okien z niego: fokus z powrotem na element, na którym przytrzymano OK (nie do bocznego menu)
     val otwarte = Podreczne.menu != null || Podreczne.doAlbumu != null || Podreczne.zmianaNazwy != null || Podreczne.usuwanie != null ||
         Podreczne.osobaEdycja != null || Podreczne.edycjaMenu || Podreczne.przepisanie != null || Podreczne.odpinanie != null || Podreczne.przepisanieZ != null || Edytor.data != null || Edytor.miejsce != null || Edytor.opis != null ||
-        Edytor.ocena != null || Edytor.link != null || Edytor.udostepnij != null || DodajOsobe.otwarte
+        Edytor.ocena != null || Edytor.link != null || Edytor.udostepnij != null || DodajOsobe.otwarte || RocznicePar.edycja != null || Kolaz.zdjecia != null
     androidx.compose.runtime.LaunchedEffect(otwarte) {
         if (otwarte) return@LaunchedEffect
         val z = Podreczne.zrodlo ?: return@LaunchedEffect
@@ -311,6 +321,8 @@ fun PodreczneWarstwa() {
     }
     if (Podreczne.edycjaMenu) KolejnoscSekcji { Podreczne.edycjaMenu = false }
     DodajOsobeWarstwa()
+    RocznicaWarstwa()
+    KolazWarstwa()
     Podreczne.przepisanie?.let { (ids, osobaId) ->
         KiesLijst(stringResource(R.string.twarz_to_jest), persoonKeuzesZPodpowiedzia(Podreczne.osobaUr, osobaId), "", sluit = { Podreczne.przepisanie = null }) { id, naam ->
             Podreczne.przepisanie = null
