@@ -88,6 +88,10 @@ object Instellingen {
     var kanalyKolejnosc by keuze("kanaly_kolejnosc", KanalyKolejnosc.JAK_W_APLIKACJI)
     /** pionowe filmy HDR przez SurfaceView (zachowują HDR); wyłączyć, jeśli telewizor pokazuje je obrócone na bok */
     var pionoweHdr by bool("pionowe_hdr", true)
+    /** tryb oszczędny przy połączeniu zdalnym (domyślnie wyłączony) */
+    var oszczednyZdalnie by bool("oszczedny_zdalnie", false)
+    /** nocne wczytywanie miniatur i podglądów (Tego dnia, ulubione, najnowsze) */
+    var nocneWczytywanie by bool("nocne_wczytywanie", true)
     /** kanały na ekranie głównym Android TV (najnowsze, losowe, tego dnia) */
     var kanaly by bool("kanaly", true)
     /** album pokazywany jako własny kanał na ekranie głównym (pusty = brak) */
@@ -100,6 +104,10 @@ object Instellingen {
     var herinneringen by bool("herinneringen", true)
     /** tryb dziecięcy tego profilu: ukryte albumy i osoby, bez edycji, Ustawienia za PIN-em rodzica */
     var trybDzieciecy by bool("tryb_dzieciecy", false)
+    /** tryb „Dziadkowie”: duże kafle i napisy, tylko podstawowe sekcje, bez edycji */
+    var trybSenior by bool("tryb_senior", false)
+    /** bez edycji i porządków: profil dziecięcy albo tryb Dziadkowie */
+    val bezEdycji: Boolean get() = trybDzieciecy || trybSenior
     /** ukryte w trybie dziecięcym: id albumów i osób po przecinku */
     var ukryteAlbumy by tekst("ukryte_albumy", "")
     var ukryteOsoby by tekst("ukryte_osoby", "")

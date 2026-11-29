@@ -80,7 +80,7 @@ fun Sectie.Companion.wszystkieWKolejnosci(): List<Sectie> {
         .filter { it != Sectie.INSTELLINGEN }.distinct()
     return (zapis + Sectie.KOLEJNOSC.filter { it != Sectie.INSTELLINGEN && it !in zapis })
         .filter { it != Sectie.SYNOLOGY || Synology.skonfigurowane }
-        .filter { it != Sectie.PORZADKI || !Instellingen.trybDzieciecy }
+        .filter { it != Sectie.PORZADKI || !Instellingen.bezEdycji }
 }
 
 fun Sectie.Companion.menu(): List<Sectie> {
@@ -90,8 +90,10 @@ fun Sectie.Companion.menu(): List<Sectie> {
     @Suppress("UNUSED_VARIABLE") val zmiana = Synology.stan // odczyt stanu: menu odświeża się po połączeniu
     return (zapis + Sectie.KOLEJNOSC.filter { it != Sectie.INSTELLINGEN && it !in zapis })
         .filter { it != Sectie.SYNOLOGY || Synology.skonfigurowane }
-        .filter { it != Sectie.PORZADKI || !Instellingen.trybDzieciecy }
-        .filter { it !in ukryte() } + Sectie.INSTELLINGEN
+        .filter { it != Sectie.PORZADKI || !Instellingen.bezEdycji }
+        .filter { it !in ukryte() }
+        // tryb Dziadkowie: tylko podstawowe sekcje
+        .filter { !Instellingen.trybSenior || it in SEKCJE_SENIOR } + Sectie.INSTELLINGEN
 }
 
 @Composable
@@ -182,3 +184,6 @@ fun KolejnoscSekcji(sluit: () -> Unit) {
         }
     }
 }
+
+/** Sekcje w trybie „Dziadkowie”. */
+val SEKCJE_SENIOR = setOf(Sectie.FOTOS, Sectie.HERINNERINGEN, Sectie.FAVORIETEN, Sectie.LUDZIE, Sectie.ALBUMS)

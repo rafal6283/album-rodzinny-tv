@@ -70,6 +70,8 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
     var bevestig by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var groetInvoer by remember { mutableStateOf(false) }
+    var kodUstawien by remember { mutableStateOf(false) }
+    var wczytajUstawienia by remember { mutableStateOf(false) }
     var muzykaInvoer by remember { mutableStateOf(false) }
     /** edycja adresu zdalnego: "immich" / "synology" / null */
     var zdalnyInvoer by remember { mutableStateOf<String?>(null) }
@@ -241,7 +243,11 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
         item { Keuzes(stringResource(R.string.uklad), stringResource(R.string.uklad_uitleg), listOf(stringResource(R.string.uklad_kwadraty), stringResource(R.string.uklad_immich)), if (Instellingen.kwadraty) 0 else 1) { Instellingen.kwadraty = it == 0 } }
         item { Keuzes(stringResource(R.string.grootte), stringResource(R.string.grootte_uitleg), RijMaat.entries.map { stringResource(it.label) }, Instellingen.rijMaat.ordinal) { Instellingen.rijMaat = RijMaat.entries[it] } }
         if (alles) item { Keuzes(stringResource(R.string.volgorde), stringResource(R.string.tijdlijn_volgorde_uitleg), listOf(stringResource(R.string.nieuwste_eerst), stringResource(R.string.oudste_eerst)), if (Instellingen.nieuwsteEerst) 0 else 1) { Instellingen.nieuwsteEerst = it == 0 } }
-        if (alles) schakel(R.string.partner, R.string.partner_uitleg, uitAan, Instellingen.partners) { Instellingen.partners = it }
+        item {
+            // udostępnianie partnerskie w Immich: kto udostępnia mi zdjęcia (oś czasu pokazuje też ich zdjęcia)
+            val kto = partnerzyOpis()
+            Keuzes(stringResource(R.string.partner), listOfNotNull(stringResource(R.string.partner_uitleg), kto).joinToString("  ·  "), uitAan, if (Instellingen.partners) 1 else 0) { Instellingen.partners = it == 1 }
+        }
         if (alles) schakel(R.string.herinneringen_boven, R.string.herinneringen_boven_uitleg, uitAan, Instellingen.herinneringen) { Instellingen.herinneringen = it }
         schakel(R.string.tego_dnia_start, R.string.tego_dnia_start_uitleg, uitAan, Instellingen.tegoDniaStart) { Instellingen.tegoDniaStart = it }
         schakel(R.string.urodziny_start, R.string.urodziny_start_uitleg, uitAan, Instellingen.urodzinyStart) { Instellingen.urodzinyStart = it }
@@ -282,6 +288,7 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
         schakel(R.string.kaart_kraje, R.string.kaart_kraje_uitleg, uitAan, Instellingen.kaartKraje) { Instellingen.kaartKraje = it }
 
         groep(R.string.groep_uiterlijk)
+        schakel(R.string.tryb_senior, R.string.tryb_senior_uitleg, uitAan, Instellingen.trybSenior) { Instellingen.trybSenior = it }
         item {
             val nazwy = Sectie.menu().filter { it != Sectie.INSTELLINGEN }.map { nazwaSekcji(it) }
             Actie(stringResource(R.string.menu_kolejnosc), nazwy.joinToString(" · "), Modifier.focusRequester(menuRegel)) { menuKolejnosc = true }
@@ -402,6 +409,7 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
             Actie(stringResource(R.string.rechten_titel), stand) { Rechten.open = true; scope.launch { Rechten.controleer() } }
         }
         item { Actie(stringResource(R.string.opnieuw_koppelen), stringResource(R.string.opnieuw_koppelen_uitleg)) { opnieuwKoppelen() } }
+        item { Actie(stringResource(R.string.co_nowego_ustawienia), Update.versie(ctx)) { CoNowego.pokaz = true } }
 
         // dostęp zdalny: drugi adres (Tailscale), automatyczne łączenie Tailscale w tle
         groep(R.string.groep_zdalnie)
@@ -423,6 +431,23 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
         item {
             Actie(stringResource(R.string.tailscale_zawsze), stringResource(R.string.tailscale_zawsze_uitleg)) { instrukcjaTailscale = !instrukcjaTailscale }
         }
+        schakel(R.string.oszczedny, R.string.oszczedny_uitleg, uitAan, Instellingen.oszczednyZdalnie) { Instellingen.oszczednyZdalnie = it }
+        schakel(R.string.nocne, R.string.nocne_uitleg, uitAan, Instellingen.nocneWczytywanie) { Instellingen.nocneWczytywanie = it }
+        if (Instellingen.nocneWczytywanie) item {
+            val kiedy = NocneWczytywanie.ostatnio(ctx).takeIf { it > 0 }?.let {
+                java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime().format(Formaat.dagJaar) +
+                    " " + java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalTime().withNano(0).withSecond(0)
+            } ?: stringResource(R.string.nog_niets)
+            Actie(stringResource(R.string.nocne_teraz), stringResource(R.string.nocne_ostatnio, kiedy)) {
+                Edycja.komunikat = ctx.getString(R.string.nocne_trwa)
+                Edycja.zakres.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    val n = runCatching { NocneWczytywanie.wykonaj(ctx.applicationContext) }.getOrDefault(0)
+                    Edycja.komunikat = ctx.getString(R.string.nocne_gotowe, n)
+                }
+            }
+        }
+        item { Actie(stringResource(R.string.przenies_pokaz), stringResource(R.string.przenies_pokaz_uitleg)) { kodUstawien = true } }
+        item { Actie(stringResource(R.string.przenies_wczytaj), stringResource(R.string.przenies_wczytaj_uitleg)) { wczytajUstawienia = true } }
         if (instrukcjaTailscale) item {
             Text(stringResource(R.string.tailscale_instrukcja), style = MaterialTheme.typography.bodyMedium, color = Kleur.zacht,
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp))
@@ -512,6 +537,11 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
     }
     if (groetInvoer) TekstInvoer(stringResource(R.string.begroeting), Instellingen.groetTekst, actie = stringResource(R.string.actie_klaar), sluit = { groetInvoer = false }) {
         Instellingen.groetTekst = it; groetInvoer = false
+    }
+    if (kodUstawien) KodUstawienOkno { kodUstawien = false }
+    if (wczytajUstawienia) TekstInvoer(stringResource(R.string.przenies_wczytaj), "", actie = stringResource(R.string.przenies_wczytaj_ok), sluit = { wczytajUstawienia = false }) { kod ->
+        if (PrzeniesienieUstawien.wczytaj(ctx, kod)) { wczytajUstawienia = false; PrzeniesienieUstawien.uruchomOdNowa(ctx) }
+        else Edycja.komunikat = ctx.getString(R.string.przenies_zly_kod)
     }
 }
 

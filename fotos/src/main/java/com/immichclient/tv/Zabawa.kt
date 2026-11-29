@@ -24,6 +24,9 @@ import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.HourglassBottom
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.runtime.Composable
@@ -69,6 +72,9 @@ fun ZabawaScherm(nav: Nav) {
         Pozycja("kadr", Icons.Filled.CameraAlt, R.string.kadr_tytul, R.string.kadr_opis, Color(0xFF2E4A3A)),
         Pozycja("powroty", Icons.Filled.Replay, R.string.powroty_tytul, R.string.powroty_opis, Color(0xFF2C3E58)),
         Pozycja("kolory", Icons.Filled.Palette, R.string.kolory_tytul, R.string.kolory_opis, Color(0xFF4A2A55)),
+        Pozycja("gdzie", Icons.Filled.Public, R.string.gdzie_tytul, R.string.gdzie_opis, Color(0xFF1F4A50)),
+        Pozycja("rok", Icons.Filled.HourglassBottom, R.string.rok_gra_tytul, R.string.rok_gra_opis, Color(0xFF50401F)),
+        Pozycja("pilot", Icons.Filled.PhoneAndroid, R.string.pilot_tytul, R.string.pilot_opis, Color(0xFF2A3550)),
     )
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
@@ -86,6 +92,9 @@ fun ZabawaScherm(nav: Nav) {
                         "powroty" -> nav.open(Scherm.Powroty(nav.scope))
                         "kolory" -> nav.open(Scherm.Kolory(nav.scope))
                         "kadr" -> nav.open(Scherm.Kadr(nav.scope))
+                        "gdzie" -> nav.open(Scherm.GdzieTo(nav.scope))
+                        "rok" -> nav.open(Scherm.ZgadnijRok(nav.scope))
+                        "pilot" -> Pilot.otworz()
                         else -> wybor = p.klucz // podróż: wybór albumu; jak rosła / kto podobny: wybór osoby
                     }
                 },

@@ -54,7 +54,7 @@ object Koppel {
     val RECHTEN = listOf(
         "asset.read", "asset.view", "album.read", "memory.read", "person.read", "map.read", "user.read", "folder.read", "asset.update",
         // edycja z telewizora: osoby (imię, data urodzenia, ukrywanie, łączenie) i albumy (tworzenie, dodawanie, usuwanie z albumu, nazwa)
-        "person.update", "person.merge", "person.create", "face.read", "face.update", "face.create", "face.delete", "album.create", "album.update", "album.delete",
+        "person.update", "person.merge", "person.create", "face.read", "face.update", "face.create", "face.delete", "activity.read", "activity.create", "activity.delete", "partner.read", "person.statistics", "album.create", "album.update", "album.delete",
         // porządki z telewizora: kosz, duplikaty, link do albumu, udostępnianie albumu kontom
         "asset.delete", "asset.download", "duplicate.read", "duplicate.delete", "sharedLink.create", "albumUser.create", "albumAsset.create", "albumAsset.delete",
         // tryb imprezy: zdjęcia od gości do albumu „Impreza”
@@ -230,6 +230,14 @@ object Koppel {
     /** Verwerkt het formulier van de telefoon; geeft {ok, titel, melding} terug in de taal [res] van de telefoon. Draait op de serverthread. */
     private fun koppel(json: JSONObject, res: Resources): JSONObject {
         val c = app ?: return JSONObject().put("ok", false).put("titel", res.getString(R.string.mislukt)).put("melding", res.getString(R.string.fout_app_inactief))
+        // kod ustawień z innego telewizora (Ustawienia → Pokaż kod ustawień): wszystko naraz, potem start od nowa
+        json.optString("ustawienia").trim().takeIf { it.isNotEmpty() }?.let { kod ->
+            return if (PrzeniesienieUstawien.wczytaj(c, kod)) {
+                zetStand(Stand.Bezig(Tekst(R.string.przenies_wczytano)))
+                main.postDelayed({ PrzeniesienieUstawien.uruchomOdNowa(c) }, 2500)
+                JSONObject().put("ok", true).put("titel", res.getString(R.string.klaar_titel)).put("melding", res.getString(R.string.przenies_wczytano))
+            } else fout(Tekst(R.string.przenies_zly_kod), res)
+        }
         val serverIn = json.optString("server").trim()
         val sleutelIn = json.optString("sleutel").trim()
         val email = json.optString("email").trim()
@@ -413,6 +421,8 @@ object Koppel {
             .replace("%SLEUTEL_HINT_VOOR%", t(R.string.html_sleutel_hint_voor)).replace("%SLEUTEL_PAD%", t(R.string.html_sleutel_pad)).replace("%SLEUTEL_HINT_NA%", t(R.string.html_sleutel_hint_na))
             .replace("%KOPPELEN_SLEUTEL%", t(R.string.html_koppelen_sleutel))
             .replace("%ZDALNY_HINT%", t(R.string.html_zdalny_hint)).replace("%ZDALNY%", t(R.string.html_zdalny)).replace("%VOET%", t(R.string.html_voet))
+            .replace("%UST_KOP%", t(R.string.przenies_html_kop)).replace("%UST_POLE%", t(R.string.przenies_html_pole))
+            .replace("%UST_HINT%", t(R.string.przenies_html_hint)).replace("%UST_KNOP%", t(R.string.przenies_html_knop))
             .replace("%RECHTEN%", RECHTEN.joinToString("") { "<li>$it</li>" })
             .replace("%JS%", js.toString())
     }
@@ -486,6 +496,13 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
 <ul class="rechten">%RECHTEN%</ul>
 <button type="submit">%KOPPELEN_SLEUTEL%</button>
 </form></details></div>
+<div class="kaart"><details><summary>%UST_KOP%</summary>
+<form id="f3">
+<label for="ust">%UST_POLE%</label>
+<textarea id="ust" rows="5" autocapitalize="none" autocorrect="off" spellcheck="false" required style="width:100%;font:13px monospace;color:#fff;background:#262629;border:1px solid #3a3a3f;border-radius:10px;padding:12px 14px"></textarea>
+<p class="hint">%UST_HINT%</p>
+<button type="submit">%UST_KNOP%</button>
+</form></details></div>
 <p class="voet">%VOET%</p>
 <script>
 var T=%JS%;
@@ -496,12 +513,13 @@ function stuur(body,knoppen){
   toon('bezig',T.bezigTitel,T.bezig);
   fetch(location.pathname.replace(/\/+${'$'}/,'')+'/koppel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
   .then(function(r){return r.json();})
-  .then(function(j){toon(j.ok?'goed':'fout',j.titel,j.melding);if(j.ok){document.getElementById('f1').style.display='none';document.getElementById('f2').style.display='none';}})
+  .then(function(j){toon(j.ok?'goed':'fout',j.titel,j.melding);if(j.ok){document.getElementById('f1').style.display='none';document.getElementById('f2').style.display='none';document.getElementById('f3').style.display='none';}})
   .catch(function(){toon('fout',T.geenVerbindingTitel,T.geenVerbinding);})
   .then(function(){for(var i=0;i<knoppen.length;i++)knoppen[i].disabled=false;});
 }
 var kn=document.querySelectorAll('button');
 document.getElementById('f1').addEventListener('submit',function(e){e.preventDefault();stuur({server:document.getElementById('server').value,zdalny:document.getElementById('zd1').value,email:document.getElementById('email').value,wachtwoord:document.getElementById('ww').value},kn);});
+document.getElementById('f3').addEventListener('submit',function(e){e.preventDefault();stuur({ustawienia:document.getElementById('ust').value},kn);});
 document.getElementById('f2').addEventListener('submit',function(e){e.preventDefault();stuur({server:document.getElementById('server2').value,zdalny:document.getElementById('zd2').value,sleutel:document.getElementById('sl').value},kn);});
 </script>
 </body></html>

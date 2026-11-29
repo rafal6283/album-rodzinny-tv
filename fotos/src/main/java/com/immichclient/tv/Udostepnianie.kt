@@ -100,6 +100,9 @@ object Udostepnianie {
     /** wyczyść całe zaznaczenie (i zakończ tryb zaznaczania) */
     fun wyczysc() { koszyk.clear(); idy.clear(); tryb = false }
 
+    /** Serwer bez ekranu udostępniania (np. pobranie kolażu): adres w [url]. */
+    fun zapewnijSerwer(c: Context) { if (serwer == null) start(c); ostatnio = System.currentTimeMillis() }
+
     /** Ekran z kodem QR; serwer startuje przy pierwszym otwarciu. */
     fun otworz(c: Context) { if (serwer == null) start(c); otwarte = true }
 
@@ -156,6 +159,9 @@ object Udostepnianie {
         val lista = koszyk.toList()
         when {
             reszta.isEmpty() -> odpowiedz(uit, 200, "text/html; charset=utf-8", strona(lista).toByteArray())
+            reszta == "/kolaz.jpg" -> Kolaz.plik?.takeIf { it.exists() }?.let { f ->
+                odpowiedz(uit, 200, "image/jpeg", f.readBytes(), "album-rodzinny-kolaz.jpg")
+            } ?: odpowiedz(uit, 404, "text/plain", "404".toByteArray())
             reszta.startsWith("/t/") -> lista.getOrNull(reszta.removePrefix("/t/").toIntOrNull() ?: -1)
                 ?.let { posrednicz(uit, Immich.preview(it.id), "image/jpeg", null) } ?: odpowiedz(uit, 404, "text/plain", "404".toByteArray())
             reszta.startsWith("/f/") -> {
@@ -187,8 +193,9 @@ object Udostepnianie {
         }
     }
 
-    private fun odpowiedz(uit: OutputStream, kodHttp: Int, typ: String, tresc: ByteArray) {
-        uit.write("HTTP/1.1 $kodHttp X\r\nContent-Type: $typ\r\nContent-Length: ${tresc.size}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n".toByteArray())
+    private fun odpowiedz(uit: OutputStream, kodHttp: Int, typ: String, tresc: ByteArray, plik: String? = null) {
+        val zalacznik = plik?.let { "Content-Disposition: inline; filename=\"$it\"\r\n" }.orEmpty()
+        uit.write("HTTP/1.1 $kodHttp X\r\nContent-Type: $typ\r\nContent-Length: ${tresc.size}\r\n${zalacznik}Cache-Control: no-store\r\nConnection: close\r\n\r\n".toByteArray())
         uit.write(tresc); uit.flush()
     }
 

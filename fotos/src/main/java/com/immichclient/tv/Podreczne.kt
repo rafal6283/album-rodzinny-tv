@@ -49,6 +49,8 @@ object Podreczne {
     var osobaKontekst: Triple<String, String, Any>? = null
     /** data urodzenia osoby z osi czasu na ekranie: kafelki sprzed niej mają znacznik, podpowiedzi przy „ktoś inny” */
     var osobaUr by mutableStateOf<java.time.LocalDate?>(null)
+    /** dodatkowe pozycje menu zdjęcia od bieżącego ekranu (np. „Zaznacz cały dzień”, „Miejsce dla całego dnia”) */
+    var dodatkiZdjecia: ((Asset) -> List<Pozycja>)? = null
     /** zdjęcie (id) i osoba, której twarz przepisać do innej osoby (lista wyboru w [PodreczneWarstwa]) */
     var przepisanie by mutableStateOf<Pair<List<String>, String>?>(null)
     /** zaznaczone zdjęcia: wybór osoby do odpięcia / osoby, którą przepisać do innej */
@@ -127,7 +129,7 @@ object Podreczne {
 
     /** Przytrzymanie OK na zdjęciu: przy zaznaczonych najpierw operacje zbiorcze (to zdjęcie też się liczy), osobno „Tylko to zdjęcie…”. */
     fun zdjecie(a: Asset, pokaz: ((Asset) -> Unit)? = null) {
-        if (Udostepnianie.koszyk.isNotEmpty() && !Instellingen.trybDzieciecy && !Synology.jestSyno(a.id)) {
+        if (Udostepnianie.koszyk.isNotEmpty() && !Instellingen.bezEdycji && !Synology.jestSyno(a.id)) {
             val p = ArrayList<Pozycja>()
             p += Pozycja(s(if (Udostepnianie.zawiera(a)) R.string.podreczne_odznacz_to else R.string.podreczne_zaznacz_to)) {
                 Udostepnianie.przelacz(a); komunikat(s(R.string.podreczne_zaznaczone, Udostepnianie.koszyk.size))
@@ -153,22 +155,23 @@ object Podreczne {
             if (Udostepnianie.koszyk.isNotEmpty()) Udostepnianie.tryb = true
             komunikat(s(R.string.podreczne_zaznaczone, Udostepnianie.koszyk.size))
         }
-        if (!Instellingen.trybDzieciecy) p += Pozycja(s(R.string.album_akcja)) { doAlbumu = (Udostepnianie.koszyk.map { it.id } + a.id).distinct() }
-        if (!Instellingen.trybDzieciecy) p += Pozycja(s(R.string.dodaj_osobe_akcja)) { DodajOsobe.otworz(listOf(a)) }
+        if (!Instellingen.bezEdycji) p += Pozycja(s(R.string.album_akcja)) { doAlbumu = (Udostepnianie.koszyk.map { it.id } + a.id).distinct() }
+        if (!Instellingen.bezEdycji) p += Pozycja(s(R.string.dodaj_osobe_akcja)) { DodajOsobe.otworz(listOf(a)) }
         if (a.lat != null) naMape?.let { m -> p += Pozycja(s(R.string.podreczne_na_mapie)) { m(a) } }
         // oś czasu osoby: błędnie przypisane zdjęcie — odepnij albo przepisz do kogoś innego
-        osobaKontekst?.takeIf { !Instellingen.trybDzieciecy }?.let { (oid, imie, staat) ->
+        osobaKontekst?.takeIf { !Instellingen.bezEdycji }?.let { (oid, imie, staat) ->
             p += Pozycja(s(R.string.glowne_ta_twarz, imie.ifBlank { "…" })) { Edycja.ustawGlowne(oid, a.id) }
             p += Pozycja(s(R.string.osoba_nie_ta, imie.ifBlank { "…" })) { odepnijOsobe(a.id, oid) { Edycja.odpiete[a.id] = true } }
             p += Pozycja(s(R.string.osoba_inna)) { przepisanie = listOf(a.id) to oid }
         }
+        if (!Instellingen.bezEdycji) dodatkiZdjecia?.invoke(a)?.let { p += it }
         // edycja: data, miejsce, opis, ocena, archiwum, „nie we wspomnieniach”, kosz
-        if (!Instellingen.trybDzieciecy) p += Edytor.pozycjeZdjecia(a)
+        if (!Instellingen.bezEdycji) p += Edytor.pozycjeZdjecia(a)
         pokaz?.let { f -> p += Pozycja(s(R.string.pokaz_od_tego)) { f(a) } }
         // zaznaczenie: pokaz, udostępnienie, wyczyszczenie jednym ruchem, tryb zaznaczania
         val ile = Udostepnianie.koszyk.size
         if (ile > 0) {
-            if (!Instellingen.trybDzieciecy) p += Pozycja(s(R.string.edytor_zaznaczone_akcja, ile)) { Edytor.menuZaznaczonych() }
+            if (!Instellingen.bezEdycji) p += Pozycja(s(R.string.edytor_zaznaczone_akcja, ile)) { Edytor.menuZaznaczonych() }
             p += Pozycja(s(R.string.zazn_pokaz, ile)) { nav?.bekijk(LijstBron(Udostepnianie.koszyk.sortedBy { it.datum }), 0, s(R.string.zazn_tytul), true, null) }
             p += Pozycja(s(R.string.zazn_udostepnij, ile)) { Udostepnianie.otworz(Taal.ctx) }
             p += Pozycja(s(if (Udostepnianie.tryb) R.string.zazn_koniec else R.string.zazn_dalej)) { Udostepnianie.tryb = !Udostepnianie.tryb }
@@ -186,7 +189,7 @@ object Podreczne {
                     .onFailure { komunikat(Edycja.blad(it)) }
             }
         }
-        if (!Instellingen.trybDzieciecy) {
+        if (!Instellingen.bezEdycji) {
             p += Pozycja(s(R.string.album_zmien_nazwe)) { zmianaNazwy = id to nazwa }
             val naEkranie = Instellingen.kanalAlbum == id
             p += Pozycja(s(if (naEkranie) R.string.podreczne_z_ekranu else R.string.podreczne_na_ekran)) {
@@ -213,10 +216,17 @@ object Podreczne {
             }
         }
         p += Pozycja(s(R.string.rosla_przycisk)) { n.open(Scherm.Rosniecie(id, nazwa, n.scope)) }
-        if (!Instellingen.trybDzieciecy) {
+        if (!Instellingen.bezEdycji) {
             p += Pozycja(s(R.string.edytuj_osobe)) { osobaEdycja = id to nazwa }
             p += Pozycja(s(R.string.popraw_przycisk)) { n.open(Scherm.Popraw(id, nazwa, n.scope)) }
             p += Pozycja(s(R.string.glowne_zmien)) { n.open(Scherm.Popraw(id, nazwa, n.scope, wyborGlownego = true)) }
+            // rocznica pary (ślubu): z drugą osobą i datą; zapamiętana na telewizorze
+            val para = RocznicePar.dla(id)
+            if (para != null) {
+                val inna = if (para.a == id) para.imieB else para.imieA
+                p += Pozycja(s(R.string.para_pokaz, inna)) { RocznicePar.pokaz(n, para) }
+                p += Pozycja(s(R.string.para_usun, inna)) { RocznicePar.usun(id); komunikat(s(R.string.para_usunieta)) }
+            } else if (nazwa.isNotBlank()) p += Pozycja(s(R.string.para_dodaj)) { RocznicePar.partner = null; RocznicePar.edycja = id to nazwa }
             p += Pozycja(s(R.string.podreczne_ukryj)) {
                 Edycja.zakres.launch {
                     runCatching { Immich.ukryjOsobe(id, true) }
@@ -232,7 +242,7 @@ object Podreczne {
         val n = nav ?: return
         val p = ArrayList<Pozycja>()
         p += Pozycja(s(R.string.diashow)) { n.bekijk(LijstBron(h.assets), 0, tytul, true, null) }
-        if (!Instellingen.trybDzieciecy) p += Pozycja(s(R.string.podreczne_wszystkie_do_albumu, h.assets.size)) { doAlbumu = h.assets.map { it.id } }
+        if (!Instellingen.bezEdycji) p += Pozycja(s(R.string.podreczne_wszystkie_do_albumu, h.assets.size)) { doAlbumu = h.assets.map { it.id } }
         menu = tytul to p
     }
 }
@@ -257,7 +267,8 @@ fun PodreczneWarstwa() {
     // po zamknięciu menu i okien z niego: fokus z powrotem na element, na którym przytrzymano OK (nie do bocznego menu)
     val otwarte = Podreczne.menu != null || Podreczne.doAlbumu != null || Podreczne.zmianaNazwy != null || Podreczne.usuwanie != null ||
         Podreczne.osobaEdycja != null || Podreczne.edycjaMenu || Podreczne.przepisanie != null || Podreczne.odpinanie != null || Podreczne.przepisanieZ != null || Edytor.data != null || Edytor.miejsce != null || Edytor.opis != null ||
-        Edytor.ocena != null || Edytor.link != null || Edytor.udostepnij != null || DodajOsobe.otwarte
+        Edytor.ocena != null || Edytor.link != null || Edytor.udostepnij != null || DodajOsobe.otwarte || RocznicePar.edycja != null || Kolaz.zdjecia != null ||
+        Komentarze.album != null || Pilot.otwarte
     androidx.compose.runtime.LaunchedEffect(otwarte) {
         if (otwarte) return@LaunchedEffect
         val z = Podreczne.zrodlo ?: return@LaunchedEffect
@@ -311,6 +322,10 @@ fun PodreczneWarstwa() {
     }
     if (Podreczne.edycjaMenu) KolejnoscSekcji { Podreczne.edycjaMenu = false }
     DodajOsobeWarstwa()
+    RocznicaWarstwa()
+    KolazWarstwa()
+    KomentarzeWarstwa(Podreczne.nav)
+    PilotWarstwa()
     Podreczne.przepisanie?.let { (ids, osobaId) ->
         KiesLijst(stringResource(R.string.twarz_to_jest), persoonKeuzesZPodpowiedzia(Podreczne.osobaUr, osobaId), "", sluit = { Podreczne.przepisanie = null }) { id, naam ->
             Podreczne.przepisanie = null

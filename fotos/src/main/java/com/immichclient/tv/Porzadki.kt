@@ -25,6 +25,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.ChildCare
+import androidx.compose.material.icons.filled.ReportProblem
+import androidx.compose.material.icons.filled.WrongLocation
+import androidx.compose.material.icons.filled.PhotoAlbum
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
@@ -71,6 +76,11 @@ fun PorzadkiScherm(nav: Nav) {
     class Poz(val klucz: String, val ikona: ImageVector, val tytul: Int, val opis: Int, val kolor: Color)
     val pozycje = listOf(
         Poz("przeglad", Icons.Filled.FiberNew, R.string.przeglad_tytul, R.string.przeglad_opis, Color(0xFF1F4A3A)),
+        Poz("podejrzane", Icons.Filled.ReportProblem, R.string.podejrzane_tytul, R.string.podejrzane_opis, Color(0xFF58402A)),
+        Poz("bezmiejsca", Icons.Filled.WrongLocation, R.string.bezmiejsca_tytul, R.string.bezmiejsca_opis, Color(0xFF1F4550)),
+        Poz("spoza", Icons.Filled.PhotoAlbum, R.string.spoza_tytul, R.string.spoza_opis, Color(0xFF3A2F55)),
+        Poz("wyjazdy", Icons.Filled.Flight, R.string.wyj_tytul, R.string.wyj_opis, Color(0xFF1F3F5A)),
+        Poz("podobne", Icons.Filled.People, R.string.podobne_tytul, R.string.podobne_opis, Color(0xFF2A4A2E)),
         Poz("przedur", Icons.Filled.ChildCare, R.string.przed_ur_tytul, R.string.przed_ur_opis, Color(0xFF4A3A1F)),
         Poz("duplikaty", Icons.Filled.ContentCopy, R.string.duplikaty_tytul, R.string.duplikaty_opis, Color(0xFF3E3358)),
         Poz("kosz", Icons.Filled.Delete, R.string.kosz_tytul, R.string.kosz_opis, Color(0xFF5A2230)),
@@ -92,6 +102,15 @@ fun PorzadkiScherm(nav: Nav) {
                         "przeglad" -> nav.open(Scherm.Przeglad(nav.scope))
                         "duplikaty" -> nav.open(Scherm.Duplikaty(nav.scope))
                         "przedur" -> nav.open(Scherm.PrzedUrodzeniem(nav.scope))
+                        "podejrzane" -> Podreczne.menu = Taal.s(R.string.podejrzane_tytul) to PODEJRZANE.map { (zap, tyt) ->
+                            Podreczne.Pozycja(Taal.s(tyt)) {
+                                nav.open(Scherm.Lijst(Taal.s(tyt), Taal.s(R.string.podejrzane_sub), false, nav.scope, zaznaczanie = true) { s -> Immich.podejrzane(zap, s) })
+                            }
+                        }
+                        "bezmiejsca" -> nav.open(Scherm.Lijst(Taal.s(R.string.bezmiejsca_tytul), Taal.s(R.string.bezmiejsca_sub), true, nav.scope, zaznaczanie = true, akcjeDnia = true) { s -> Immich.bezMiejsca(s) })
+                        "spoza" -> nav.open(Scherm.Lijst(Taal.s(R.string.spoza_tytul), Taal.s(R.string.spoza_sub), true, nav.scope, zaznaczanie = true, akcjeDnia = true) { s -> Immich.spozaAlbumow(s) })
+                        "podobne" -> nav.open(Scherm.PodobneOsoby(nav.scope))
+                        "wyjazdy" -> nav.open(Scherm.Wyjazdy(nav.scope))
                         "kosz" -> nav.open(Scherm.Kosz(nav.scope))
                         "archiwum" -> nav.open(Scherm.Lijst(Taal.s(R.string.archiwum_tytul), Taal.s(R.string.archiwum_sub), true, nav.scope) { s -> Immich.archiwum(s) })
                         "gwiazdki" -> nav.open(Scherm.Lijst(Taal.s(R.string.gwiazdki_tytul), null, true, nav.scope, losowyPokaz = true) { s -> Immich.zOcena(4, s) })
@@ -360,3 +379,12 @@ fun KoszScherm(scherm: Scherm.Kosz, nav: Nav) {
 }
 
 private fun pluralStringResource0(n: Int) = Taal.ctx.resources.getQuantityString(R.plurals.items, n, n)
+
+/** Porządki → Podejrzane: zapytanie do wyszukiwania po znaczeniu (po angielsku, najpewniejsze dla CLIP) i tytuł. */
+val PODEJRZANE = listOf(
+    "screenshot of a phone or computer screen" to R.string.podejrzane_zrzuty,
+    "photo of a document, receipt or paper with text" to R.string.podejrzane_dokumenty,
+    "whiteboard, presentation slide or poster" to R.string.podejrzane_tablice,
+    "blurry out of focus photo" to R.string.podejrzane_rozmazane,
+    "very dark underexposed photo" to R.string.podejrzane_ciemne,
+)

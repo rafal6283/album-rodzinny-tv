@@ -88,6 +88,12 @@ object Rechten {
         Recht("albumAsset.create", R.string.recht_album_asset_create),
         Recht("albumAsset.delete", R.string.recht_album_asset_delete),
         Recht("asset.upload", R.string.recht_asset_upload),
+        // komentarze i ❤️ we wspólnych albumach, partnerzy, liczby zdjęć osób (Album w liczbach)
+        Recht("activity.read", R.string.recht_activity_read),
+        Recht("activity.create", R.string.recht_activity_create),
+        Recht("activity.delete", R.string.recht_activity_delete),
+        Recht("partner.read", R.string.recht_partner_read),
+        Recht("person.statistics", R.string.recht_person_statistics),
     )
 
     /** null = nog niet gecontroleerd (of niet te bepalen); anders de ontbrekende rechten */
