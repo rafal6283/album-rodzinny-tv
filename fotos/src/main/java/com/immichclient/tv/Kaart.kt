@@ -259,7 +259,9 @@ fun KaartLaag(doel: Asset?, breedtePx: Int, hoogtePx: Int, maat: Float = 1f, mod
     suspend fun bereken(a: Asset): KaartVorm? {
         val landen = Landen.lijst(ctx)
         return withContext(Dispatchers.Default) {
-            with(dicht) { kaartVorm(landen, a.lon!!.toFloat(), a.lat!!.toFloat(), breed, hoog, stipMarge, MAX_OVERLOOP) }
+            // całe państwo zawsze w polu (z marginesem po prawej) — wcześniej duże kraje wychodziły poza ekran
+            val zmiesci = ((breed - rechtsMarge) / breed).coerceIn(0.4f, 1f)
+            with(dicht) { kaartVorm(landen, a.lon!!.toFloat(), a.lat!!.toFloat(), breed, hoog, stipMarge, zmiesci) }
         }
     }
     // uitgang: contour ontrolt, stip krimpt, label schuift omhoog weg

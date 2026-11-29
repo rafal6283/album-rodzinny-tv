@@ -23,6 +23,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyCode
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -343,7 +348,22 @@ fun KiesLijst(titel: String, items: List<KiesItem>?, gekozen: String, sluit: () 
         repeat(10) { if (runCatching { fr.requestFocus() }.isSuccess) return@LaunchedEffect; delay(40) }
     }
     var wasOpen by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(Color(0xF60A0A0A)).focusVangen().padding(horizontal = 64.dp, vertical = 36.dp)) {
+    // w kółko: ▼ z ostatniej pozycji na pierwszą, ▲ z pierwszej na ostatnią (także przy długich listach)
+    var fokusIdx by remember { mutableIntStateOf(-1) }
+    val ostatni = remember { FocusRequester() }
+    val skok = androidx.compose.runtime.rememberCoroutineScope()
+    Box(Modifier.fillMaxSize().background(Color(0xF60A0A0A)).focusVangen().onPreviewKeyEvent { e ->
+        if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown || zichtbaar.size < 2) return@onPreviewKeyEvent false
+        when {
+            e.key.nativeKeyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN && fokusIdx == zichtbaar.lastIndex -> {
+                skok.launch { lijst.scrollToItem(0); delay(30); runCatching { fr.requestFocus() } }; true
+            }
+            e.key.nativeKeyCode == android.view.KeyEvent.KEYCODE_DPAD_UP && fokusIdx == 0 -> {
+                skok.launch { lijst.scrollToItem(zichtbaar.lastIndex); delay(30); runCatching { ostatni.requestFocus() } }; true
+            }
+            else -> false
+        }
+    }.padding(horizontal = 64.dp, vertical = 36.dp)) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -351,7 +371,7 @@ fun KiesLijst(titel: String, items: List<KiesItem>?, gekozen: String, sluit: () 
                     if (items != null) Text(Taal.getal(zichtbaar.size) + (if (zoek.isNotBlank()) "  ·  “$zoek”" else "") + (if (meer) "  ·  " + stringResource(R.string.dream_albums_hint, aan.size) else ""), style = MaterialTheme.typography.bodyMedium, color = Kleur.zacht)
                 }
                 if (!items.isNullOrEmpty()) Keuze(
-                    selected = zoek.isNotBlank(), onClick = { zoekOpen = true }, modifier = Modifier.focusRequester(zoekKnop),
+                    selected = zoek.isNotBlank(), onClick = { zoekOpen = true }, modifier = Modifier.focusRequester(zoekKnop).onFocusChanged { if (it.isFocused) fokusIdx = -1 },
                     leadingIcon = { Icon(androidx.compose.material.icons.Icons.Filled.Search, null, Modifier.width(18.dp)) },
                     tekst = zoek.ifBlank { stringResource(R.string.zoeken) },
                 )
@@ -361,8 +381,10 @@ fun KiesLijst(titel: String, items: List<KiesItem>?, gekozen: String, sluit: () 
                 items == null -> Laadpil(true)
                 zichtbaar.isEmpty() -> Text(stringResource(R.string.niets_gevonden), style = MaterialTheme.typography.bodyLarge, color = Kleur.zacht)
                 else -> LazyColumn(state = lijst, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 6.dp)) {
-                    items(zichtbaar, key = { it.id }) { it2 ->
-                        KiesRegel(it2, it2.id in aan, if (it2 === zichtbaar.first()) Modifier.focusRequester(fr) else Modifier) { kies(it2.id, it2.naam) }
+                    itemsIndexed(zichtbaar, key = { _, it -> it.id }) { i, it2 ->
+                        KiesRegel(it2, it2.id in aan, (if (i == 0) Modifier.focusRequester(fr) else Modifier)
+                            .then(if (i == zichtbaar.lastIndex) Modifier.focusRequester(ostatni) else Modifier)
+                            .onFocusChanged { if (it.isFocused) fokusIdx = i }) { kies(it2.id, it2.naam) }
                     }
                 }
             }

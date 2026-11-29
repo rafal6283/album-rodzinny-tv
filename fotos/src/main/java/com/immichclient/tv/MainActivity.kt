@@ -508,6 +508,9 @@ private fun FotosApp(finish: () -> Unit, herstart: () -> Unit, testIndex: Int = 
     // Terug: toetsenoverzicht dicht → sub-scherm sluiten → naar het startscherm → in Foto's naar boven → app uit (terug naar de launcher)
 
     val ladeFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val ladePierwszy = remember { androidx.compose.ui.focus.FocusRequester() }
+    val ladeOstatni = remember { androidx.compose.ui.focus.FocusRequester() }
+    val ladeIdx = remember { androidx.compose.runtime.mutableIntStateOf(-1) }
     /** inhoud (rechts van de lade): na het sluiten van een popup de focus hierheen, anders pakt Android de lade */
     val inhoudFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     val inhoudHeeftFocus = remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -613,17 +616,33 @@ private fun FotosApp(finish: () -> Unit, herstart: () -> Unit, testIndex: Int = 
                             ladeFocusNu.value = it.hasFocus
                             if (it.hasFocus) Log.i("Fotos", "lade focus (wisselt=$ladeDicht)")
                         }
+                        // boczne menu w kółko: ▼ z ostatniej pozycji na pierwszą, ▲ z pierwszej na ostatnią
+                        .onPreviewKeyEvent { e ->
+                            if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            val ost = Sectie.menu().lastIndex
+                            when {
+                                e.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN && ladeIdx.intValue == ost -> { runCatching { ladePierwszy.requestFocus() }; true }
+                                e.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP && ladeIdx.intValue == 0 -> { runCatching { ladeOstatni.requestFocus() }; true }
+                                else -> false
+                            }
+                        }
                         .verticalScroll(androidx.compose.foundation.rememberScrollState())
                         .padding(12.dp).selectableGroup(),
                 ) {
                     // logo u góry szyny, jak w Immichin
                     Logo(Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp))
-                    for (s in Sectie.menu()) {
+                    val menuSekcji = Sectie.menu()
+                    for ((idx, s) in menuSekcji.withIndex()) {
                         if (s == Sectie.INSTELLINGEN) Spacer(Modifier.height(16.dp))
                         NavigationDrawerItem(
                             selected = sectie == s && stapel.isEmpty(),
                             modifier = (if (sectie == s) Modifier.focusRequester(ladeFocus) else Modifier)
-                                .onFocusChanged { if (it.isFocused && !ladeBinnen.value) Log.i("Fotos", "lade: binnen op ${s.name} (huidig ${sectie.name})") }
+                                .then(if (idx == 0) Modifier.focusRequester(ladePierwszy) else Modifier)
+                                .then(if (idx == menuSekcji.lastIndex) Modifier.focusRequester(ladeOstatni) else Modifier)
+                                .onFocusChanged {
+                                    if (it.isFocused) ladeIdx.intValue = idx
+                                    if (it.isFocused && !ladeBinnen.value) Log.i("Fotos", "lade: binnen op ${s.name} (huidig ${sectie.name})")
+                                }
                                 // w trakcie przejścia (zamknięcie przeglądarki, okna, zmiana ekranu) żadna pozycja menu nie może
                                 // przechwycić fokusu — inaczej menu na chwilę się rozwija i lista „skacze”
                                 .focusProperties { canFocus = !ladeDicht }

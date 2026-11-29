@@ -1393,4 +1393,5 @@
     <string name="filtr_filmy">"Vidéos seulement"</string>
     <string name="filtr_ulubione">"Favoris seulement"</string>
     <plurals name="nowe_twarze"><item quantity="one">%1$d nouveau visage</item><item quantity="other">%1$d nouveaux visages</item></plurals>
+    <string name="bardzo_maly">"Très petite"</string>
 </resources>
