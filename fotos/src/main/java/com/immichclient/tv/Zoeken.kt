@@ -795,8 +795,21 @@ fun LijstBalk(raster: RasterStaat, rijen: List<Rij>, totaal: Int, bezig: Boolean
 @Composable
 fun HerinneringenScherm(staat: HerinneringStaat, nav: Nav) {
     val eerste = remember { FocusRequester() }
+    // wyróżnione wspomnienia w rzędach według lat (najnowsze najpierw) — przy wielu wspomnieniach krótsze rzędy
+    val inneWgLat = remember(staat.inne) { staat.inne.groupBy { it.jaar.takeIf { j -> j > 0 } ?: it.dag.year }.entries.sortedByDescending { it.key }.map { it.key to it.value } }
+    val dni = staat.dagen.filter { it.second.isNotEmpty() }
+    // pozycje w liście (do paska po prawej): 0 = nagłówek, potem lata wyróżnionych, ewentualny komunikat, potem dni
+    val pozycje = remember(inneWgLat, dni, staat.klaar) {
+        val l = ArrayList<Pair<String, String?>>() // (etykieta, pierwsza karta)
+        inneWgLat.forEach { (rok, h) -> l += "$rok" to h.firstOrNull()?.id }
+        dni.forEach { (dag, h) -> l += dagTitel(dag, false) to h.firstOrNull()?.id }
+        l
+    }
+    val start = 1 + (if (staat.klaar && staat.inne.isEmpty() && staat.dagen.all { it.second.isEmpty() }) 1 else 0)
+    Box(Modifier.fillMaxSize()) {
     androidx.compose.foundation.lazy.LazyColumn(
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 80.dp),
+        state = staat.lijst,
+        contentPadding = PaddingValues(start = 24.dp, end = 40.dp, top = 20.dp, bottom = 80.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -823,19 +836,21 @@ fun HerinneringenScherm(staat: HerinneringStaat, nav: Nav) {
                 )
             }
         }
-        // wspomnienia z tytułem z serwera (np. „Urodziny Daniel” — jak w aplikacji Immich na telefon)
-        if (staat.inne.isNotEmpty()) item(key = "inne") {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.wspomnienia_wyroznione), style = MaterialTheme.typography.displaySmall)
-                LazyRow(
-                    Modifier.offset(x = (-10).dp), horizontalArrangement = Arrangement.spacedBy(18.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
-                ) {
-                    items(staat.inne, key = { it.id }) { h -> HerinneringKaart(h, nav, breedte = 240f, hoogte = 135f, modifier = Modifier.pamiecFokusu("wspomnienia", h.id)) }
+        if (staat.klaar && staat.inne.isEmpty() && staat.dagen.all { it.second.isEmpty() }) item { Melding(stringResource(R.string.geen_herinneringen), null) }
+        // wspomnienia z tytułem z serwera (np. „Urodziny Daniel” — jak w aplikacji Immich na telefon), rząd na rok
+        inneWgLat.forEachIndexed { i, (rok, lijst) ->
+            item(key = "inne$rok") {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text((if (i == 0) stringResource(R.string.wspomnienia_wyroznione) + " · " else "") + rok, style = MaterialTheme.typography.displaySmall)
+                    LazyRow(
+                        Modifier.offset(x = (-10).dp), horizontalArrangement = Arrangement.spacedBy(18.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+                    ) {
+                        items(lijst, key = { it.id }) { h -> HerinneringKaart(h, nav, breedte = 240f, hoogte = 135f, modifier = Modifier.pamiecFokusu("wspomnienia", h.id)) }
+                    }
                 }
             }
         }
-        if (staat.klaar && staat.inne.isEmpty() && staat.dagen.all { it.second.isEmpty() }) item { Melding(stringResource(R.string.geen_herinneringen), null) }
         staat.dagen.forEachIndexed { di, (dag, lijst) ->
             if (lijst.isEmpty()) return@forEachIndexed
             item(key = dag.toString()) {
@@ -858,12 +873,39 @@ fun HerinneringenScherm(staat: HerinneringStaat, nav: Nav) {
             }
         }
     }
+    // pasek po prawej: lata wyróżnionych i dni, ▲▼ skok, OK = przejście z fokusem na pierwszą kartę
+    if (pozycje.size > 1) {
+        val skocz = androidx.compose.runtime.rememberCoroutineScope()
+        val stappen = remember(pozycje) {
+            BalkStappen(
+                aantal = pozycje.size,
+                fractie = { i -> i.toFloat() / (pozycje.size - 1).coerceAtLeast(1) },
+                label = { i -> pozycje[i].first },
+                sub = { i -> "${i + 1} / ${pozycje.size}" },
+                groot = grootPer(3, pozycje.size),
+                huidige = { (staat.lijst.firstVisibleItemIndex - start).coerceIn(0, pozycje.size - 1) },
+                ga = { i -> skocz.launch { staat.lijst.scrollToItem(i + start); delay(40); pozycje[i].second?.let { PamiecFokusu.ustaw("wspomnienia", it) } } },
+                terug = { PamiecFokusu.ostatni("wspomnienia")?.let { PamiecFokusu.ustaw("wspomnienia", it) } },
+            )
+        }
+        ScrolBalk(
+            fractie = { fractieVan(staat.lijst, 1) },
+            beweging = { staat.lijst.firstVisibleItemIndex * 7919 + staat.lijst.firstVisibleItemScrollOffset / 200 },
+            scrolbaar = { staat.lijst.canScrollForward || staat.lijst.canScrollBackward },
+            label = { pozycje.getOrNull((staat.lijst.firstVisibleItemIndex - start).coerceAtLeast(0))?.first },
+            sub = { null },
+            modifier = Modifier.align(Alignment.CenterEnd),
+            stappen = stappen,
+        )
+    }
+    }
     PamiecEkranu("wspomnienia")
     // start: pierwsza karta — chyba że wracamy, wtedy karta, z której wyszliśmy (pamięć fokusu)
     LaunchedEffect(staat.klaar) { delay(50); if (PamiecFokusu.ostatni("wspomnienia") == null) runCatching { eerste.requestFocus() } }
 }
 
 class HerinneringStaat(scope: CoroutineScope) {
+    val lijst = androidx.compose.foundation.lazy.LazyListState()
     var dagen by mutableStateOf<List<Pair<java.time.LocalDate, List<Herinnering>>>>(emptyList())
     var klaar by mutableStateOf(false)
     /** pozostałe wspomnienia z serwera (np. urodziny z tytułem), których nie ma wśród „tego dnia” z ostatnich 2 tygodni */

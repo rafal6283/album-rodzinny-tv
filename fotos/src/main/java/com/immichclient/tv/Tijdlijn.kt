@@ -351,10 +351,9 @@ fun TijdlijnScherm(scherm: Scherm.Tijdlijn, nav: Nav) {
                             LaunchedEffect(id) { Kalendarz.laduj() }
                             Kalendarz.urodzinyOsoby(id)?.let { opisUrodzin(it, krotko = false) }
                         }
-                        SchermKop(
-                            groet ?: titel, if (groet != null) titel else listOfNotNull(scherm.sub, urodziny).joinToString("  ·  "),
-                            etykieta = if (scherm.metHerinneringen) stringResource(R.string.etyk_biblioteka) else if (scherm.staat.filter.favorieten) stringResource(R.string.etyk_ulubione) else null,
-                        ) {
+                        // przyciski (Od najnowszych, Przejdź do daty, Losowo, …): w Albumie Rodzinnym pod rzędem „Tego dnia”,
+                        // gdzie indziej pod tytułem i podsumowaniem; zawsze w przewijanym pasku na całą szerokość
+                        val przyciski: @Composable () -> Unit = {
                             Keuze(
                                 selected = false, onClick = { staat.draaiVolgorde() }, modifier = Modifier.focusRequester(eerste),
                                 leadingIcon = { Icon(Icons.Filled.SwapVert, null, Modifier.width(18.dp)) },
@@ -489,9 +488,15 @@ fun TijdlijnScherm(scherm: Scherm.Tijdlijn, nav: Nav) {
                                 )
                             }
                         }
+                        SchermKop(
+                            groet ?: titel, if (groet != null) titel else listOfNotNull(scherm.sub, urodziny).joinToString("  ·  "),
+                            etykieta = if (scherm.metHerinneringen) stringResource(R.string.etyk_biblioteka) else if (scherm.staat.filter.favorieten) stringResource(R.string.etyk_ulubione) else null,
+                            knoppen = if (scherm.metHerinneringen) null else przyciski,
+                        )
                         if (scherm.metHerinneringen) UrodzinyRij(nav)
                         if (scherm.metHerinneringen) RoczniceRij(nav)
                         if (scherm.metHerinneringen && Instellingen.herinneringen) HerinneringenRij(nav)
+                        if (scherm.metHerinneringen) PasekPrzyciskow(Modifier.padding(top = 10.dp)) { przyciski() }
                     }
                 }
             }
@@ -679,19 +684,25 @@ fun Knop(titel: String, sub: String?, modifier: Modifier = Modifier, onKlik: () 
  * szeryfem („Albums”) i szary podpis („9 albums · 1 shared with you”); przyciski po prawej.
  */
 @Composable
-fun SchermKop(titel: String, sub: String?, etykieta: String? = null, knoppen: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.weight(1f, fill = false).padding(end = 16.dp)) {
-            etykieta?.let { Text(it.uppercase(Taal.locale), style = EtykietaStyl, maxLines = 1, modifier = Modifier.padding(bottom = 6.dp)) }
-            Text(titel, style = TytulStyl, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            sub?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = Kleur.zacht, maxLines = 1, modifier = Modifier.padding(top = 6.dp)) }
-        }
-        // przyciski w przewijanym rzędzie w granicach ekranu: przy wielu przyciskach ▶ przewija rząd (nie ucieka na pasek
-        // po prawej), a ◀ z kafelków poniżej trafia do bocznego menu (wcześniej przyciski wystawały w lewo poza treść)
-        Box(Modifier.weight(1f).padding(bottom = 4.dp), contentAlignment = Alignment.BottomEnd) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) { knoppen() }
-        }
+fun SchermKop(titel: String, sub: String?, etykieta: String? = null, knoppen: (@Composable () -> Unit)? = null) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp)) {
+        etykieta?.let { Text(it.uppercase(Taal.locale), style = EtykietaStyl, maxLines = 1, modifier = Modifier.padding(bottom = 6.dp)) }
+        Text(titel, style = TytulStyl, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        sub?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = Kleur.zacht, maxLines = 1, modifier = Modifier.padding(top = 6.dp)) }
+        knoppen?.let { PasekPrzyciskow(Modifier.padding(top = 14.dp)) { it() } }
     }
+}
+
+/**
+ * Pasek przycisków na całą szerokość (jak w sekcji Ludzie): przewija się, gdy przycisków jest więcej niż miejsca —
+ * ▶ przechodzi do niewidocznych, a nic nie wystaje poza ekran (◀ z treści poniżej trafia do bocznego menu).
+ */
+@Composable
+fun PasekPrzyciskow(modifier: Modifier = Modifier, tresc: @Composable () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+    ) { tresc() }
 }
 
 /** Lege staat / foutmelding, gecentreerd met een groot zacht icoon. */

@@ -251,7 +251,7 @@ fun StatystykiScherm(staat: StatystykiStaat, nav: Nav) {
                         Column(Modifier.background(Kleur.vlakHoog).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Gezicht(p, 90.dp)
                             Text(Edycja.imie(p), style = MaterialTheme.typography.titleSmall, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
-                            if (n >= 0) Text(pluralStringResource(R.plurals.items, n, Taal.getal(n)), style = MaterialTheme.typography.labelMedium, color = Kleur.zacht)
+                            if (n >= 0) Text(pluralStringResource(R.plurals.items, n, n), style = MaterialTheme.typography.labelMedium, color = Kleur.zacht)
                         }
                     }
                 }
@@ -410,7 +410,7 @@ fun WyjazdyScherm(staat: WyjazdyStaat, nav: Nav) {
                 }
                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
                     Text(w.nazwa, style = MaterialTheme.typography.titleLarge, maxLines = 1)
-                    Text(okres + "  ·  " + pluralStringResource(R.plurals.items, w.zdjecia.size, Taal.getal(w.zdjecia.size)) +
+                    Text(okres + "  ·  " + pluralStringResource(R.plurals.items, w.zdjecia.size, w.zdjecia.size) +
                         (if (w.miasta.size > 2) "  ·  " + w.miasta.drop(2).take(4).joinToString(", ") else ""), style = MaterialTheme.typography.bodyMedium, color = Kleur.zacht, maxLines = 1)
                 }
                 Keuze(selected = false, onClick = { nav.bekijk(LijstBron(w.zdjecia), 0, w.nazwa, true, null) },
