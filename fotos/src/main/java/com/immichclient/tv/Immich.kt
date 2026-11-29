@@ -891,6 +891,32 @@ object Immich {
         (0 until a.length()).map { a.getJSONObject(it).optString("name") }.filter { it.isNotBlank() }
     }
 
+    /** Tylko zdjęcia (bez filmów) z osi czasu, od najnowszych (szybki filtr). */
+    suspend fun tylkoZdjecia(strona: Int): Pagina = withContext(Dispatchers.Default) {
+        pagina(JSONObject(post("/search/metadata", JSONObject().put("size", 250).put("page", strona).put("order", "desc")
+            .put("visibility", "timeline").put("type", "IMAGE").put("withExif", true))))
+    }
+
+    /** Opis albumu (Oglądajmy razem: wspólny stan telewizorów). */
+    suspend fun opisAlbumu(id: String): String = JSONObject(get("/albums/$id?withoutAssets=true")).optString("description").takeIf { it != "null" }.orEmpty()
+    suspend fun ustawOpisAlbumu(id: String, opis: String) { patch("/albums/$id", JSONObject().put("description", opis)) }
+
+    /** Ulubione z danego roku (turniej „Zdjęcie roku”). */
+    suspend fun ulubioneZRoku(rok: Int, n: Int): List<Asset> = withContext(Dispatchers.Default) {
+        val body = JSONObject().put("size", n).put("page", 1).put("isFavorite", true).put("type", "IMAGE").put("withExif", true)
+            .put("takenAfter", "$rok-01-01T00:00:00.000Z").put("takenBefore", "$rok-12-31T23:59:59.999Z")
+        val a = JSONObject(post("/search/metadata", body)).getJSONObject("assets").getJSONArray("items")
+        List(a.length()) { asset(a.getJSONObject(it)) }
+    }
+
+    /** Losowe zdjęcia z danego roku. */
+    suspend fun losoweZRoku(rok: Int, n: Int): List<Asset> = withContext(Dispatchers.Default) {
+        val body = JSONObject().put("size", n).put("type", "IMAGE").put("visibility", "timeline").put("withExif", true)
+            .put("takenAfter", "$rok-01-01T00:00:00.000Z").put("takenBefore", "$rok-12-31T23:59:59.999Z")
+        val a = JSONArray(post("/search/random", body))
+        List(a.length()) { asset(a.getJSONObject(it)) }
+    }
+
     /** Liczba zdjęć i filmów osoby (Album w liczbach). */
     suspend fun ileZdjecOsoby(id: String): Int = JSONObject(get("/people/$id/statistics")).optInt("assets")
 

@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.runtime.Composable
@@ -74,6 +76,8 @@ fun ZabawaScherm(nav: Nav) {
         Pozycja("kolory", Icons.Filled.Palette, R.string.kolory_tytul, R.string.kolory_opis, Color(0xFF4A2A55)),
         Pozycja("gdzie", Icons.Filled.Public, R.string.gdzie_tytul, R.string.gdzie_opis, Color(0xFF1F4A50)),
         Pozycja("rok", Icons.Filled.HourglassBottom, R.string.rok_gra_tytul, R.string.rok_gra_opis, Color(0xFF50401F)),
+        Pozycja("razem", Icons.Filled.Tv, R.string.razem_tytul, R.string.razem_opis, Color(0xFF4A2A3A)),
+        Pozycja("turniej", Icons.Filled.EmojiEvents, R.string.turniej_tytul, R.string.turniej_opis, Color(0xFF5A4A1A)),
         Pozycja("pilot", Icons.Filled.PhoneAndroid, R.string.pilot_tytul, R.string.pilot_opis, Color(0xFF2A3550)),
     )
     LazyVerticalGrid(
@@ -95,6 +99,12 @@ fun ZabawaScherm(nav: Nav) {
                         "gdzie" -> nav.open(Scherm.GdzieTo(nav.scope))
                         "rok" -> nav.open(Scherm.ZgadnijRok(nav.scope))
                         "pilot" -> Pilot.otworz()
+                        "turniej" -> nav.open(Scherm.Turniej(nav.scope))
+                        "razem" -> Podreczne.menu = Taal.s(R.string.razem_tytul) to buildList {
+                            if (Razem.prowadze) add(Podreczne.Pozycja(Taal.s(R.string.razem_zakoncz)) { Razem.zakoncz(); Edycja.komunikat = Taal.s(R.string.razem_zakonczono) })
+                            else add(Podreczne.Pozycja(Taal.s(R.string.razem_prowadz)) { Razem.zacznijProwadzic(); Edycja.komunikat = Taal.s(R.string.razem_prowadzisz) })
+                            add(Podreczne.Pozycja(Taal.s(R.string.razem_dolacz)) { nav.open(Scherm.Ogladamy(nav.scope)) })
+                        }
                         else -> wybor = p.klucz // podróż: wybór albumu; jak rosła / kto podobny: wybór osoby
                     }
                 },

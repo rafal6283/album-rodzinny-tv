@@ -258,6 +258,7 @@ class KijkerStaat(val bron: BeeldBron, start: Int, val titel: String?, diashow: 
 
 @Composable
 fun Kijker(staat: KijkerStaat, opKaart: ((Asset) -> Unit)? = null, sluit: (Asset?) -> Unit) {
+    DisposableEffect(Unit) { onDispose { PodpisyPokazu.mapa.clear() } }
     val ctx = LocalContext.current
     val fr = remember { FocusRequester() }
     val huidig = staat.bron.op(staat.index)
@@ -282,6 +283,9 @@ fun Kijker(staat: KijkerStaat, opKaart: ((Asset) -> Unit)? = null, sluit: (Asset
         onDispose { (staat.bron as? TijdlijnStaat)?.let { t -> (t.filter.albumId ?: t.filter.persoonId)?.let { if (Edycja.doOdswiezenia.remove(it)) t.herlaad() } } }
     }
     val albumZrodla = (staat.bron as? TijdlijnStaat)?.filter?.albumId
+    // Oglądajmy razem: ten telewizor prowadzi — każde zdjęcie na ekranie widzą też pozostałe
+    val naEkranie = staat.bron.op(staat.index)?.id
+    LaunchedEffect(naEkranie, Razem.prowadze) { if (Razem.prowadze && naEkranie != null) Razem.publikuj(naEkranie, staat.titel) }
     // przeglądarka z osi czasu osoby: „Zdjęcie główne” tej osoby
     val osobaZrodla = (staat.bron as? TijdlijnStaat)?.filter?.persoonId
     // Tijdens een diashow het scherm aan houden: anders start de systeem-screensaver (op o.a. de Google TV
@@ -573,7 +577,19 @@ fun Kijker(staat: KijkerStaat, opKaart: ((Asset) -> Unit)? = null, sluit: (Asset
         // opis zdjęcia z Immich jako napis w trakcie pokazu slajdów (Ustawienia → Pokaz slajdów → Opisy)
         val opis by produceState<String?>(null, huidig?.id, staat.diashow) {
             value = null
-            if (staat.diashow && Instellingen.diaOpisy && huidig != null) { delay(300); value = runCatching { Immich.details(huidig.id).omschrijving }.getOrNull()?.trim()?.ifEmpty { null } }
+            if (!staat.diashow || huidig == null) return@produceState
+            // „Życie w pigułce” i podobne: własny podpis slajdu (np. „3 lata · 2015”)
+            PodpisyPokazu.mapa[huidig.id]?.let { value = it; return@produceState }
+            if (!Instellingen.diaOpisy && !Instellingen.diaOsoby) return@produceState
+            delay(300)
+            val d = runCatching { Immich.details(huidig.id) }.getOrNull() ?: return@produceState
+            // opis z Immich i/lub: kto jest na zdjęciu · miejsce · data
+            val linie = listOfNotNull(
+                d.omschrijving?.trim()?.ifEmpty { null }?.takeIf { Instellingen.diaOpisy },
+                listOfNotNull(d.mensen.filter { it.naam.isNotBlank() }.joinToString(", ") { it.naam }.ifEmpty { null }, huidig.stad, huidig.datum.toLocalDate().format(Formaat.dagJaar))
+                    .joinToString("  ·  ").takeIf { Instellingen.diaOsoby },
+            )
+            value = linie.joinToString("\n").ifEmpty { null }
         }
         AnimatedVisibility(opis != null && staat.diashow && !staat.speeltVideo, Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp, start = 80.dp, end = 80.dp), enter = fadeIn(tween(700)), exit = fadeOut()) {
             Text(opis.orEmpty(), style = MaterialTheme.typography.headlineSmall, color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3,
@@ -1217,4 +1233,9 @@ private fun podgladKlatki(a: Asset, aktywny: Boolean, pozMs: Long): androidx.com
         }
     }
     return klatka
+}
+
+/** Własne podpisy slajdów (id zdjęcia → tekst) dla jednego pokazu, np. „Życie w pigułce”; czyszczone po zamknięciu. */
+object PodpisyPokazu {
+    val mapa = HashMap<String, String>()
 }

@@ -87,6 +87,8 @@ object NocneWczytywanie {
                 ok++
             }
         }
+        // albumy offline: lista zdjęć i obrazy od nowa
+        runCatching { OfflineAlbumy.odswiez(c) }
         prefs(c).edit().putLong("ostatnio", System.currentTimeMillis()).apply()
         Log.i(TAG, "zapisano u siebie: $ok / ${lista.size}")
         return ok

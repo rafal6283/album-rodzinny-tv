@@ -230,6 +230,7 @@ fun TijdlijnScherm(scherm: Scherm.Tijdlijn, nav: Nav) {
     // hoofdtijdlijn heet zoals de app (instelling Naam en icoon), ook als hij al bestond toen die veranderde
     val titel = if (scherm.metHerinneringen) stringResource(Instellingen.uiterlijk.label) else scherm.titel
     var kiezer by remember { mutableStateOf(false) }
+    var ktoOtwarte by remember { mutableStateOf(false) }
     /** edycja z telewizora: menu osoby / zmiana nazwy albumu */
     var edycja by remember { mutableStateOf(false) }
     var porownanie by remember { mutableStateOf(false) }
@@ -353,10 +354,20 @@ fun TijdlijnScherm(scherm: Scherm.Tijdlijn, nav: Nav) {
                                 leadingIcon = { Icon(Icons.Filled.CalendarMonth, null, Modifier.width(18.dp)) },
                             tekst = stringResource(R.string.ga_naar_datum))
                             if (scherm.metHerinneringen) {
+                                // nowe twarze do nazwania (od ostatniego „Kto to jest?”)
+                                LaunchedEffect(Unit) { NoweTwarze.sprawdz() }
+                                if (NoweTwarze.ile > 0 && !Instellingen.bezEdycji) Keuze(selected = true, onClick = { ktoOtwarte = true },
+                                    tekst = "👤 " + pluralStringResource(R.plurals.nowe_twarze, NoweTwarze.ile, NoweTwarze.ile))
                                 Keuze(selected = false, onClick = { nav.open(Scherm.KalendarzZdjec(nav.scope)) },
                                     leadingIcon = { Icon(Icons.Filled.CalendarViewMonth, null, Modifier.width(18.dp)) }, tekst = stringResource(R.string.kal_tytul))
                                 Keuze(selected = false, onClick = { nav.open(Scherm.Statystyki(nav.scope)) },
                                     leadingIcon = { Icon(Icons.Filled.BarChart, null, Modifier.width(18.dp)) }, tekst = stringResource(R.string.stat_tytul))
+                                // szybkie filtry: tylko zdjęcia / tylko filmy / tylko ulubione
+                                Keuze(selected = false, onClick = { nav.open(Scherm.Lijst(Taal.s(R.string.filtr_zdjecia), null, true, nav.scope) { s -> Immich.tylkoZdjecia(s) }) },
+                                    tekst = stringResource(R.string.filtr_zdjecia))
+                                Keuze(selected = false, onClick = { nav.open(Scherm.Filmy(nav.scope)) }, tekst = stringResource(R.string.filtr_filmy))
+                                Keuze(selected = false, onClick = { nav.open(Scherm.Tijdlijn(Taal.s(R.string.filtr_ulubione), null, Filter(favorieten = true), true, false, nav.scope)) },
+                                    tekst = stringResource(R.string.filtr_ulubione))
                             }
                             // odliczanie do urodzin (główna oś czasu): najbliższe w ciągu 30 dni, OK = zdjęcia z jej urodzin
                             if (scherm.metHerinneringen) {
@@ -480,6 +491,7 @@ fun TijdlijnScherm(scherm: Scherm.Tijdlijn, nav: Nav) {
             LaunchedEffect(sprongLabel) { if (sprongLabel != null) { delay(900); sprongLabel = null } }
         }
         if (kiezer) DatumKiezer(staat, sluit = { kiezer = false }, kies = { kiezer = false; spring(it) })
+        if (ktoOtwarte) KtoToJest { ktoOtwarte = false; NoweTwarze.obejrzane() }
         if (porownanie) staat.filter.persoonId?.let { KiedysIDzis(it, scherm.titel) { porownanie = false } }
         if (edycja) {
             val osobaId = staat.filter.persoonId
