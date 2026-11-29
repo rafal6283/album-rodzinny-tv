@@ -344,7 +344,8 @@ private fun Ranking(tytul: String, l: List<Pair<String, Int>>, modifier: Modifie
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}. $n", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                     Box(Modifier.height(10.dp).width((140 * ile / maks).coerceAtLeast(4).dp).background(Color(0xFFF5B83D), RoundedCornerShape(5.dp)))
-                    Text("  " + Taal.getal(ile), style = MaterialTheme.typography.labelMedium)
+                    // liczba zawsze widoczna (nie zawija się pod spód przy długim pasku)
+                    Text("  " + Taal.getal(ile), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                 }
             }
         }
