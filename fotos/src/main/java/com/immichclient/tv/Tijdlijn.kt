@@ -18,6 +18,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -128,6 +129,9 @@ class TijdlijnStaat(val filter: Filter, nieuwsteEerst: Boolean, private val scop
         herlaad()
     }
 
+    /** stan ulubionych przy ostatnim wczytaniu (sekcja Ulubione: po zmianie wczytuje się od nowa) */
+    var wersjaUlubionych = Ulubione.wersja
+
     /** Alles opnieuw ophalen (volgorde of partner-instelling veranderd). */
     fun herlaad() {
         geladen.clear(); regelCache.clear(); rijCache.clear(); onderweg.clear(); maanden = emptyList()
@@ -227,6 +231,12 @@ fun TijdlijnScherm(scherm: Scherm.Tijdlijn, nav: Nav) {
     }
     val staat = scherm.staat
     val scope = rememberCoroutineScope()
+    // sekcja Ulubione: po dodaniu / usunięciu ulubionego (gdziekolwiek) lista od nowa — ale nie pod otwartą przeglądarką
+    LaunchedEffect(Ulubione.wersja, Ulubione.przegladarki) {
+        if (staat.filter.favorieten && staat.wersjaUlubionych != Ulubione.wersja && Ulubione.przegladarki == 0) {
+            staat.wersjaUlubionych = Ulubione.wersja; staat.herlaad()
+        }
+    }
     // hoofdtijdlijn heet zoals de app (instelling Naam en icoon), ook als hij al bestond toen die veranderde
     val titel = if (scherm.metHerinneringen) stringResource(Instellingen.uiterlijk.label) else scherm.titel
     var kiezer by remember { mutableStateOf(false) }
@@ -353,6 +363,33 @@ fun TijdlijnScherm(scherm: Scherm.Tijdlijn, nav: Nav) {
                                 selected = false, onClick = { kiezer = true }, modifier = Modifier.focusRequester(datumKnop),
                                 leadingIcon = { Icon(Icons.Filled.CalendarMonth, null, Modifier.width(18.dp)) },
                             tekst = stringResource(R.string.ga_naar_datum))
+                            // „Losowo” (shuffle): losowe zdjęcia i filmy jako pokaz; w głównej osi czasu i w ulubionych
+                            if (staat.filter.albumId == null) {
+                                val tytulLosowo = stringResource(R.string.losowo)
+                                var ladowanie by remember { mutableStateOf(false) }
+                                Keuze(
+                                    selected = ladowanie,
+                                    onClick = {
+                                        if (!ladowanie) scope.launch {
+                                            ladowanie = true
+                                            val osoba = staat.filter.persoonId
+                                            if (osoba != null) {
+                                                // oś czasu osoby: losowe zdjęcia i filmy tej osoby
+                                                val l = runCatching { Immich.osobaLosowo(osoba, null, null, 150, tylkoZdjecia = false) }.getOrDefault(emptyList())
+                                                ladowanie = false
+                                                if (l.isNotEmpty()) nav.bekijk(LijstBron(l), 0, titel, true, null)
+                                            } else {
+                                                val bron = LosowaBron(nav.scope, staat.filter.favorieten)
+                                                bron.doladuj()
+                                                ladowanie = false
+                                                if (bron.aantal > 0) nav.bekijk(bron, 0, tytulLosowo, true, null)
+                                            }
+                                        }
+                                    },
+                                    leadingIcon = { Icon(Icons.Filled.Shuffle, null, Modifier.width(18.dp)) },
+                                    tekst = tytulLosowo,
+                                )
+                            }
                             if (scherm.metHerinneringen) {
                                 // nowe twarze do nazwania (od ostatniego „Kto to jest?”)
                                 LaunchedEffect(Unit) { NoweTwarze.sprawdz() }
@@ -449,25 +486,6 @@ fun TijdlijnScherm(scherm: Scherm.Tijdlijn, nav: Nav) {
                                     },
                                     leadingIcon = { Icon(androidx.compose.material.icons.Icons.Filled.Tv, null, Modifier.width(18.dp)) },
                                     tekst = stringResource(if (naEkranie) R.string.kanal_album_jest else R.string.kanal_album_dodaj),
-                                )
-                            }
-                            // „Losowo” (shuffle): losowe zdjęcia i filmy jako pokaz; w głównej osi czasu i w ulubionych
-                            if (staat.filter.albumId == null && staat.filter.persoonId == null) {
-                                val tytulLosowo = stringResource(R.string.losowo)
-                                var ladowanie by remember { mutableStateOf(false) }
-                                Keuze(
-                                    selected = ladowanie,
-                                    onClick = {
-                                        if (!ladowanie) scope.launch {
-                                            ladowanie = true
-                                            val bron = LosowaBron(nav.scope, staat.filter.favorieten)
-                                            bron.doladuj()
-                                            ladowanie = false
-                                            if (bron.aantal > 0) nav.bekijk(bron, 0, tytulLosowo, true, null)
-                                        }
-                                    },
-                                    leadingIcon = { Icon(Icons.Filled.Shuffle, null, Modifier.width(18.dp)) },
-                                    tekst = tytulLosowo,
                                 )
                             }
                         }
@@ -663,12 +681,16 @@ fun Knop(titel: String, sub: String?, modifier: Modifier = Modifier, onKlik: () 
 @Composable
 fun SchermKop(titel: String, sub: String?, etykieta: String? = null, knoppen: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f, fill = false).padding(end = 16.dp)) {
             etykieta?.let { Text(it.uppercase(Taal.locale), style = EtykietaStyl, maxLines = 1, modifier = Modifier.padding(bottom = 6.dp)) }
             Text(titel, style = TytulStyl, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             sub?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = Kleur.zacht, maxLines = 1, modifier = Modifier.padding(top = 6.dp)) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 4.dp)) { knoppen() }
+        // przyciski w przewijanym rzędzie w granicach ekranu: przy wielu przyciskach ▶ przewija rząd (nie ucieka na pasek
+        // po prawej), a ◀ z kafelków poniżej trafia do bocznego menu (wcześniej przyciski wystawały w lewo poza treść)
+        Box(Modifier.weight(1f).padding(bottom = 4.dp), contentAlignment = Alignment.BottomEnd) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState())) { knoppen() }
+        }
     }
 }
 

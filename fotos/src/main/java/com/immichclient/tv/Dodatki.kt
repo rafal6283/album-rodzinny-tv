@@ -15,6 +15,11 @@ import java.time.temporal.ChronoUnit
  */
 object Ulubione {
     private val zmiany = mutableStateMapOf<String, Boolean>()
+    /** rośnie po każdej udanej zmianie: sekcja Ulubione wczytuje się wtedy od nowa (nowe są w niej, odznaczone znikają) */
+    var wersja by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+    /** otwarte przeglądarki: póki przeglądarka korzysta z listy ulubionych, odświeżenie czeka na jej zamknięcie */
+    var przegladarki by androidx.compose.runtime.mutableIntStateOf(0)
 
     fun jest(a: Asset): Boolean = zmiany[a.id] ?: a.favoriet
 
@@ -23,7 +28,7 @@ object Ulubione {
         val nowe = !jest(a)
         zmiany[a.id] = nowe
         return runCatching { Immich.ustawUlubione(a.id, nowe) }.fold(
-            onSuccess = { null },
+            onSuccess = { wersja++; null },
             onFailure = { e ->
                 zmiany.remove(a.id)
                 Log.w("Fotos", "ulubione ${a.id}: ${e.message}")

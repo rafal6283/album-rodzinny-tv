@@ -258,7 +258,7 @@ class KijkerStaat(val bron: BeeldBron, start: Int, val titel: String?, diashow: 
 
 @Composable
 fun Kijker(staat: KijkerStaat, opKaart: ((Asset) -> Unit)? = null, sluit: (Asset?) -> Unit) {
-    DisposableEffect(Unit) { onDispose { PodpisyPokazu.mapa.clear() } }
+    DisposableEffect(Unit) { Ulubione.przegladarki++; onDispose { PodpisyPokazu.mapa.clear(); Ulubione.przegladarki-- } }
     val ctx = LocalContext.current
     val fr = remember { FocusRequester() }
     val huidig = staat.bron.op(staat.index)
@@ -280,7 +280,13 @@ fun Kijker(staat: KijkerStaat, opKaart: ((Asset) -> Unit)? = null, sluit: (Asset
     LaunchedEffect(staat.doAlbumu == null && !staat.twarze) { if (staat.doAlbumu == null && !staat.twarze) { delay(50); runCatching { fr.requestFocus() } } }
     // album, z którego coś usunięto: po zamknięciu przeglądarki jego oś czasu wczytuje się od nowa
     DisposableEffect(Unit) {
-        onDispose { (staat.bron as? TijdlijnStaat)?.let { t -> (t.filter.albumId ?: t.filter.persoonId)?.let { if (Edycja.doOdswiezenia.remove(it)) t.herlaad() } } }
+        onDispose {
+            (staat.bron as? TijdlijnStaat)?.let { t ->
+                (t.filter.albumId ?: t.filter.persoonId)?.let { if (Edycja.doOdswiezenia.remove(it)) t.herlaad() }
+                // ulubione zmienione w przeglądarce otwartej z sekcji Ulubione: lista od nowa po zamknięciu
+                if (t.filter.favorieten && t.wersjaUlubionych != Ulubione.wersja) { t.wersjaUlubionych = Ulubione.wersja; t.herlaad() }
+            }
+        }
     }
     val albumZrodla = (staat.bron as? TijdlijnStaat)?.filter?.albumId
     // Oglądajmy razem: ten telewizor prowadzi — każde zdjęcie na ekranie widzą też pozostałe
