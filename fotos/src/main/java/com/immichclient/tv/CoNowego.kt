@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -102,9 +103,15 @@ fun CoNowegoWarstwa() {
     val scope = rememberCoroutineScope()
     val fr = remember { FocusRequester() }
     BackHandler { CoNowego.pokaz = false }
-    LaunchedEffect(Unit) { delay(60); repeat(6) { if (runCatching { fr.requestFocus() }.isSuccess) return@LaunchedEffect; delay(40) } }
+    // po starcie aplikacji ekrany pod spodem jeszcze przez kilka sekund ustawiają sobie fokus (wczytywanie, pierwsza
+    // karta) i zabierały go temu oknu: póki okno jest otwarte, fokus wraca na „Rozumiem”, gdy tylko je opuści
+    var maFokus by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(60)
+        while (true) { if (!maFokus) runCatching { fr.requestFocus() }; delay(200) }
+    }
     Box(
-        Modifier.fillMaxSize().background(Color(0xF50A0A0A)).focusVangen().onPreviewKeyEvent { e ->
+        Modifier.fillMaxSize().background(Color(0xF50A0A0A)).onFocusChanged { maFokus = it.hasFocus }.focusVangen().onPreviewKeyEvent { e ->
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (e.key.nativeKeyCode) {
                 // ▲▼ przewijają opis (fokus zostaje na „OK”)

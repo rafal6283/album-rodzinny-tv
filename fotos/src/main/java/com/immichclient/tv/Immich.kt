@@ -433,7 +433,7 @@ object Immich {
         val naam = HashMap<String, String>(); val code = HashMap<String, String?>()
         val land = arrayOfNulls<String>(n); val iso = arrayOfNulls<String>(n)
         for (i in 0 until n) engels[i]?.let { e -> land[i] = naam.getOrPut(e) { Landnaam.vertaal(e) }; iso[i] = code.getOrPut(e) { Landnaam.iso(e) } }
-        Markers(ids.toTypedArray(), lat.copyOf(n), lon.copyOf(n), stad.toTypedArray(), land, iso)
+        Markers(ids.toTypedArray(), lat.copyOf(n), lon.copyOf(n), stad.toTypedArray(), land, iso, engels.toTypedArray())
     }
 
     /** Kaartstijl van de Immich-server (licht of donker; satelliet = donkere stijl met Sentinel-2 eronder, zie Wereldkaart.kt). */
@@ -889,6 +889,14 @@ object Immich {
     suspend fun partnerzy(): List<String> = withContext(Dispatchers.Default) {
         val a = JSONArray(get("/partners?direction=shared-with"))
         (0 until a.length()).map { a.getJSONObject(it).optString("name") }.filter { it.isNotBlank() }
+    }
+
+    /** Zdjęcia i filmy z jednego miesiąca (opcjonalnie jednej osoby), od najstarszych — klik w słupek statystyk. */
+    suspend fun zMiesiaca(m: java.time.YearMonth, osobaId: String?, strona: Int): Pagina = withContext(Dispatchers.Default) {
+        val body = JSONObject().put("size", 250).put("page", strona).put("order", "asc").put("withExif", true)
+            .put("takenAfter", "${m.atDay(1)}T00:00:00.000Z").put("takenBefore", "${m.atEndOfMonth()}T23:59:59.999Z")
+        osobaId?.let { body.put("personIds", JSONArray(listOf(it))) }
+        pagina(JSONObject(post("/search/metadata", body)))
     }
 
     /** Tylko zdjęcia (bez filmów) z osi czasu, od najnowszych (szybki filtr). */

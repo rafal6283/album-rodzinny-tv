@@ -118,19 +118,14 @@ fun RokWSkrocieScherm(staat: RokStaat, nav: Nav) {
                 )
             }
         }
-        // miesiące: słupki z liczbą zdjęć
+        // miesiące: słupki z liczbą zdjęć — OK na miesiącu = zdjęcia z tego miesiąca
         staat.miesiace?.let { m ->
             item {
-                val max = (m.maxOrNull() ?: 0).coerceAtLeast(1)
+                val max = m.maxOrNull() ?: 0
                 val f = java.time.format.DateTimeFormatter.ofPattern("LLL", Taal.locale)
-                Row(Modifier.fillMaxWidth().height(170.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
-                    m.forEachIndexed { i, n ->
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(if (n > 0) Taal.getal(n) else "", style = MaterialTheme.typography.labelSmall, color = Kleur.zacht)
-                            Box(Modifier.fillMaxWidth().height((110f * n / max).coerceAtLeast(2f).dp).background(if (n == max) Color(0xFFF5B83D) else Kleur.primair, RoundedCornerShape(6.dp)))
-                            Text(LocalDate.of(2000, i + 1, 1).format(f), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
-                        }
-                    }
+                SlupkiKlik(m.mapIndexed { i, n -> Triple(LocalDate.of(2000, i + 1, 1).format(f), n, n == max && n > 0) }, 190.dp, pokazLiczby = true) { i ->
+                    val ym = YearMonth.of(staat.rok, i + 1)
+                    nav.open(Scherm.Lijst(maandTitel(ym.atDay(1).toString()), staat.imie, true, nav.scope) { p -> Immich.zMiesiaca(ym, staat.osobaId, p) })
                 }
             }
         }

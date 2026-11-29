@@ -50,6 +50,8 @@ class Markers(
     val land: Array<String?>,
     /** ISO-landcode (null als Immich geen of een onbekend land gaf) */
     val iso: Array<String?>,
+    /** nazwa kraju z Immich (po angielsku) — do wyszukiwania po kraju */
+    val landEngels: Array<String?> = emptyArray(),
 ) {
     val aantal get() = id.size
 }
