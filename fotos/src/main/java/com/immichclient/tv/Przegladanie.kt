@@ -69,6 +69,7 @@ import kotlinx.coroutines.sync.withPermit
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import androidx.compose.ui.focus.onFocusChanged
 import java.time.format.TextStyle as DniStyl
 import java.time.temporal.ChronoUnit
 
@@ -191,6 +192,9 @@ class StatystykiStaat(private val scope: CoroutineScope) {
         private set
     var kraje by mutableStateOf<List<Pair<String, Int>>>(emptyList())
         private set
+    /** nazwa kraju w aplikacji → nazwa z Immich (wyszukiwanie po kraju) */
+    var krajEn: Map<String, String> = emptyMap()
+        private set
     var zMiejscem by mutableIntStateOf(0)
         private set
     var gotowe by mutableStateOf(false)
@@ -207,6 +211,7 @@ class StatystykiStaat(private val scope: CoroutineScope) {
                 zMiejscem = mk.aantal
                 miasta = mk.stad.filterNotNull().groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(8).map { it.key to it.value }
                 kraje = mk.land.filterNotNull().groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(8).map { it.key to it.value }
+                krajEn = (0 until mk.aantal).mapNotNull { i -> mk.land[i]?.let { l -> mk.landEngels.getOrNull(i)?.let { l to it } } }.toMap()
             }
             runCatching { Immich.wszystkieOsoby().filter { Edycja.imie(it).isNotBlank() && Edycja.widoczna(it) && !Instellingen.osobaUkryta(it.id) }.take(30) }.onSuccess { l ->
                 val sem = Semaphore(4)
@@ -229,9 +234,13 @@ fun StatystykiScherm(staat: StatystykiStaat, nav: Nav) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 val lat = staat.lata
-                Liczba(Taal.getal(staat.razem), stringResource(R.string.stat_razem), Modifier.focusRequester(pierwszy))
-                if (lat.isNotEmpty()) Liczba("${lat.first().first}–${lat.last().first}", stringResource(R.string.stat_lata, lat.size))
-                staat.najMiesiac?.let { Liczba(Taal.getal(it.aantal), stringResource(R.string.stat_naj_miesiac, maandTitel(it.sleutel))) }
+                Liczba(Taal.getal(staat.razem), stringResource(R.string.stat_razem), Modifier.focusRequester(pierwszy)) { nav.open(Scherm.KalendarzZdjec(nav.scope)) }
+                if (lat.isNotEmpty()) Liczba("${lat.first().first}–${lat.last().first}", stringResource(R.string.stat_lata, lat.size)) {
+                    nav.open(Scherm.Lijst(lat.first().first.toString(), null, true, nav.scope) { p -> Immich.zoekTekst(null, "", p, null, ZoekFiltr(rok = lat.first().first)) })
+                }
+                staat.najMiesiac?.let { m -> Liczba(Taal.getal(m.aantal), stringResource(R.string.stat_naj_miesiac, maandTitel(m.sleutel))) {
+                    runCatching { YearMonth.parse(m.sleutel.take(7)) }.getOrNull()?.let { ym -> nav.open(Scherm.Lijst(maandTitel(m.sleutel), null, true, nav.scope) { p -> Immich.zMiesiaca(ym, null, p) }) }
+                } }
                 if (staat.razem > 0) Liczba("${staat.zMiejscem * 100 / staat.razem}%", stringResource(R.string.stat_z_miejscem))
             }
         }
@@ -239,7 +248,12 @@ fun StatystykiScherm(staat: StatystykiStaat, nav: Nav) {
         if (staat.lata.isNotEmpty()) item {
             Text(stringResource(R.string.stat_na_rok), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
-            Slupki(staat.lata)
+            // słupki: OK na roku = zdjęcia z tego roku
+            val dlugo = staat.lata.size > 16
+            SlupkiKlik(staat.lata.map { (r, n) -> Triple(if (dlugo) "'" + (r % 100).toString().padStart(2, '0') else "$r", n, false) }, 190.dp, pokazLiczby = false) { i ->
+                val rok = staat.lata[i].first
+                nav.open(Scherm.Lijst("$rok", null, true, nav.scope) { p -> Immich.zoekTekst(null, "", p, null, ZoekFiltr(rok = rok)) })
+            }
         }
         if (staat.osoby.isNotEmpty()) item {
             Text(stringResource(R.string.stat_osoby), style = MaterialTheme.typography.titleLarge)
@@ -259,16 +273,21 @@ fun StatystykiScherm(staat: StatystykiStaat, nav: Nav) {
         }
         if (staat.miasta.isNotEmpty()) item {
             Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
-                Ranking(stringResource(R.string.stat_miasta), staat.miasta, Modifier.weight(1f))
-                Ranking(stringResource(R.string.stat_kraje), staat.kraje, Modifier.weight(1f))
+                Ranking(stringResource(R.string.stat_miasta), staat.miasta, Modifier.weight(1f)) { m ->
+                    nav.open(Scherm.Lijst(m, null, true, nav.scope) { p -> Immich.zoekTekst(null, "", p, null, ZoekFiltr(miasto = m)) })
+                }
+                Ranking(stringResource(R.string.stat_kraje), staat.kraje, Modifier.weight(1f)) { k ->
+                    val en = staat.krajEn[k] ?: k
+                    nav.open(Scherm.Lijst(k, null, true, nav.scope) { p -> Immich.zoekTekst(null, "", p, null, ZoekFiltr(kraj = en)) })
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Liczba(wartosc: String, opis: String, modifier: Modifier = Modifier) {
-    Card(onClick = {}, modifier = modifier.width(205.dp).height(110.dp), shape = CardDefaults.shape(RoundedCornerShape(18.dp)), scale = CardDefaults.scale(focusedScale = 1.04f)) {
+private fun Liczba(wartosc: String, opis: String, modifier: Modifier = Modifier, onKlik: () -> Unit = {}) {
+    Card(onClick = onKlik, modifier = modifier.width(205.dp).height(110.dp), shape = CardDefaults.shape(RoundedCornerShape(18.dp)), scale = CardDefaults.scale(focusedScale = 1.04f)) {
         Column(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xFF2C3E58), Color(0xFF1B1B26)))).padding(14.dp)) {
             Text(wartosc, style = MaterialTheme.typography.headlineMedium, color = Color.White, maxLines = 1)
             Text(opis, style = MaterialTheme.typography.labelMedium, color = Color(0xCCFFFFFF), maxLines = 2)
@@ -276,39 +295,57 @@ private fun Liczba(wartosc: String, opis: String, modifier: Modifier = Modifier)
     }
 }
 
+/**
+ * Wykres słupkowy do wybierania pilotem: każdy słupek to przycisk (◀▶ między słupkami, OK = [onKlik]); na wybranym
+ * słupku liczba nad nim. (etykieta, wartość, wyróżniony)
+ */
 @Composable
-private fun Slupki(lata: List<Pair<Int, Int>>) {
-    val pomiar = rememberTextMeasurer()
-    val kolor = Kleur.primair
-    val zacht = Kleur.zacht
-    val maks = lata.maxOf { it.second }.coerceAtLeast(1)
-    Canvas(Modifier.fillMaxWidth().height(190.dp)) {
-        val n = lata.size
-        val szer = size.width / n
-        val dol = size.height - 22.dp.toPx()
-        lata.forEachIndexed { i, (rok, ile) ->
-            val h = (dol - 16.dp.toPx()) * ile / maks
-            val x = i * szer + szer * 0.15f
-            drawRoundRect(kolor, Offset(x, dol - h), Size(szer * 0.7f, h), CornerRadius(4.dp.toPx()))
-            val co = n <= 16 || i % 2 == 0 || i == n - 1
-            if (co) {
-                val t = pomiar.measure(if (n > 16) "'" + (rok % 100).toString().padStart(2, '0') else "$rok", TextStyle(fontSize = 11.sp, color = zacht))
-                drawText(t, topLeft = Offset(i * szer + (szer - t.size.width) / 2, dol + 4.dp.toPx()))
+fun SlupkiKlik(dane: List<Triple<String, Int, Boolean>>, wysokosc: androidx.compose.ui.unit.Dp, pokazLiczby: Boolean, onKlik: (Int) -> Unit) {
+    if (dane.isEmpty()) return
+    val maks = dane.maxOf { it.second }.coerceAtLeast(1)
+    val slupek = wysokosc - 44.dp
+    Row(Modifier.fillMaxWidth().height(wysokosc), horizontalArrangement = Arrangement.spacedBy(if (dane.size > 16) 2.dp else 8.dp), verticalAlignment = Alignment.Bottom) {
+        dane.forEachIndexed { i, (etykieta, n, wyr) ->
+            var focus by remember { mutableStateOf(false) }
+            androidx.tv.material3.Surface(
+                onClick = { onKlik(i) },
+                modifier = Modifier.weight(1f).fillMaxSize().onFocusChanged { focus = it.isFocused },
+                shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
+                scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f),
+                colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color(0x22FFFFFF)),
+            ) {
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                    Text(if (focus || (pokazLiczby && n > 0)) Taal.getal(n) else "", style = MaterialTheme.typography.labelSmall,
+                        color = if (focus) Color.White else Kleur.zacht, maxLines = 1, softWrap = false)
+                    Box(Modifier.fillMaxWidth(0.75f).height((slupek * n / maks).coerceAtLeast(2.dp))
+                        .background(if (focus) Color.White else if (wyr) Color(0xFFF5B83D) else Kleur.primair, RoundedCornerShape(4.dp)))
+                    Text(etykieta, style = MaterialTheme.typography.labelSmall, color = if (focus) Color.White else Kleur.zacht, maxLines = 1, softWrap = false,
+                        modifier = Modifier.padding(top = 4.dp))
+                }
             }
         }
     }
 }
 
+/** Ranking (miasta, kraje): każda pozycja to przycisk — OK otwiera zdjęcia z tego miejsca; przewijanie pilotem. */
 @Composable
-private fun Ranking(tytul: String, l: List<Pair<String, Int>>, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun Ranking(tytul: String, l: List<Pair<String, Int>>, modifier: Modifier, onKlik: (String) -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(tytul, style = MaterialTheme.typography.titleLarge)
         val maks = l.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
         l.forEachIndexed { i, (n, ile) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${i + 1}. $n", Modifier.width(220.dp), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-                Box(Modifier.height(10.dp).width((200 * ile / maks).coerceAtLeast(4).dp).background(Kleur.primair, RoundedCornerShape(5.dp)))
-                Text("  " + Taal.getal(ile), style = MaterialTheme.typography.labelMedium, color = Kleur.zacht)
+            androidx.tv.material3.Surface(
+                onClick = { onKlik(n) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
+                scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
+                colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(containerColor = Kleur.vlak, focusedContainerColor = Kleur.primair, focusedContentColor = Kleur.opPrimair),
+            ) {
+                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${i + 1}. $n", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
+                    Box(Modifier.height(10.dp).width((140 * ile / maks).coerceAtLeast(4).dp).background(Color(0xFFF5B83D), RoundedCornerShape(5.dp)))
+                    Text("  " + Taal.getal(ile), style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
     }
