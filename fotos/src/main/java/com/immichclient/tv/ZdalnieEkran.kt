@@ -59,6 +59,8 @@ fun SerwerSpiEkran() {
                 }
                 if (tailscale && zainstalowany) Knop(stringResource(R.string.tailscale_otworz), null) { Zdalnie.otworz(ctx) }
                 Knop(stringResource(R.string.serwer_kontynuuj), null) { Zdalnie.pomin() }
+                // albumy zapisane na telewizorze działają bez serwera
+                if (OfflineAlbumy.ids().isNotEmpty()) Knop(stringResource(R.string.offline_tytul), null) { OfflineAlbumy.otwarte = true; Zdalnie.pomin() }
             }
             Text(stringResource(R.string.serwer_spi_auto), style = MaterialTheme.typography.labelMedium, color = Kleur.zacht, modifier = Modifier.padding(top = 8.dp))
         }

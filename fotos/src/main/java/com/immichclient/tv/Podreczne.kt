@@ -189,6 +189,8 @@ object Podreczne {
                     .onFailure { komunikat(Edycja.blad(it)) }
             }
         }
+        // album na telewizorze: dostępny także, gdy serwer śpi
+        p += Pozycja(s(if (OfflineAlbumy.jest(id)) R.string.offline_wylacz else R.string.offline_wlacz)) { OfflineAlbumy.przelacz(Taal.ctx, id, nazwa) }
         if (!Instellingen.bezEdycji) {
             p += Pozycja(s(R.string.album_zmien_nazwe)) { zmianaNazwy = id to nazwa }
             val naEkranie = Instellingen.kanalAlbum == id
@@ -199,6 +201,7 @@ object Podreczne {
                 komunikat(s(if (naEkranie) R.string.podreczne_z_ekranu_ok else R.string.podreczne_na_ekran_ok))
             }
             p += Pozycja(s(R.string.link_akcja)) { Edytor.link = id to nazwa }
+            p += Pozycja(s(R.string.pendrive_akcja)) { Pendrive.kopiuj(Taal.ctx, id, nazwa) }
             p += Pozycja(s(R.string.edytor_udostepnij_akcja)) { Edytor.udostepnij = id to nazwa }
             p += Pozycja(s(R.string.album_usun_caly)) { poUsunieciu = null; usuwanie = id to nazwa }
         }
@@ -216,6 +219,7 @@ object Podreczne {
             }
         }
         p += Pozycja(s(R.string.rosla_przycisk)) { n.open(Scherm.Rosniecie(id, nazwa, n.scope)) }
+        if (nazwa.isNotBlank()) p += Pozycja(s(R.string.zycie_przycisk)) { ZyciePigulka.pokaz(n, id, nazwa) }
         if (!Instellingen.bezEdycji) {
             p += Pozycja(s(R.string.edytuj_osobe)) { osobaEdycja = id to nazwa }
             p += Pozycja(s(R.string.popraw_przycisk)) { n.open(Scherm.Popraw(id, nazwa, n.scope)) }
@@ -268,7 +272,7 @@ fun PodreczneWarstwa() {
     val otwarte = Podreczne.menu != null || Podreczne.doAlbumu != null || Podreczne.zmianaNazwy != null || Podreczne.usuwanie != null ||
         Podreczne.osobaEdycja != null || Podreczne.edycjaMenu || Podreczne.przepisanie != null || Podreczne.odpinanie != null || Podreczne.przepisanieZ != null || Edytor.data != null || Edytor.miejsce != null || Edytor.opis != null ||
         Edytor.ocena != null || Edytor.link != null || Edytor.udostepnij != null || DodajOsobe.otwarte || RocznicePar.edycja != null || Kolaz.zdjecia != null ||
-        Komentarze.album != null || Pilot.otwarte
+        Komentarze.album != null || Pilot.otwarte || OfflineAlbumy.otwarte
     androidx.compose.runtime.LaunchedEffect(otwarte) {
         if (otwarte) return@LaunchedEffect
         val z = Podreczne.zrodlo ?: return@LaunchedEffect
@@ -326,6 +330,7 @@ fun PodreczneWarstwa() {
     KolazWarstwa()
     KomentarzeWarstwa(Podreczne.nav)
     PilotWarstwa()
+    OfflineAlbumyWarstwa()
     Podreczne.przepisanie?.let { (ids, osobaId) ->
         KiesLijst(stringResource(R.string.twarz_to_jest), persoonKeuzesZPodpowiedzia(Podreczne.osobaUr, osobaId), "", sluit = { Podreczne.przepisanie = null }) { id, naam ->
             Podreczne.przepisanie = null

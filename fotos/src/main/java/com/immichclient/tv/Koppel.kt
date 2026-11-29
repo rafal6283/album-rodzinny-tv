@@ -384,7 +384,7 @@ object Koppel {
         return naam.ifBlank { res.getString(R.string.onbekende_gebruiker) }
     }
 
-    private fun apparaatNaam(): String {
+    fun apparaatNaam(): String {
         val c = app
         val naam = c?.let { runCatching { Settings.Global.getString(it.contentResolver, Settings.Global.DEVICE_NAME) }.getOrNull() }
         return naam?.takeIf { it.isNotBlank() } ?: Build.MODEL

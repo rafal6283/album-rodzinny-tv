@@ -360,6 +360,8 @@ fun RamkaCyfrowa(tresc: @Composable () -> Unit) {
     }
     Box(Modifier.fillMaxSize()) {
         tresc()
+        // zegar i pogoda w rogu (Ustawienia → Wygaszacz)
+        ZegarPogoda(Modifier.align(Alignment.TopEnd).padding(32.dp))
         val ciemno = Instellingen.ramkaCiemno
         if (ciemno > 0 && h >= 20) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = ciemno / 100f)))
     }

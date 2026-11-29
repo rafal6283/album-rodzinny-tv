@@ -57,6 +57,8 @@ class AlbumsStaat(scope: CoroutineScope) {
     var volgorde by mutableStateOf(AlbumVolgorde.RECENT)
     var alleenGedeeld by mutableStateOf(false)
     var zoek by mutableStateOf("")
+    /** nagłówki w siatce: bez / według roku / według wspólnego początku nazwy */
+    var grupy by mutableStateOf(AlbumGrupy.BRAK)
     val grid = LazyGridState()
     var laatsteFocus: String? = null
 
@@ -81,6 +83,23 @@ class AlbumsStaat(scope: CoroutineScope) {
     }
 }
 
+enum class AlbumGrupy(@androidx.annotation.StringRes val label: Int) { BRAK(R.string.grupy_brak), ROK(R.string.grupy_rok), NAZWA(R.string.grupy_nazwa) }
+
+/** Albumy w grupach z nagłówkami (rok albo pierwsze słowo nazwy; pojedyncze nazwy razem w „Inne”). */
+fun grupujAlbumy(l: List<Album>, g: AlbumGrupy): List<Pair<String?, List<Album>>> = when (g) {
+    AlbumGrupy.BRAK -> listOf(null to l)
+    AlbumGrupy.ROK -> l.groupBy { (it.van ?: it.tot)?.year }.entries.sortedByDescending { it.key ?: 0 }
+        .map { (r, a) -> (r?.toString() ?: Taal.s(R.string.geen_datum)) to a }
+    AlbumGrupy.NAZWA -> {
+        fun slowo(a: Album) = a.naam.trim().split(Regex("[\\s_\\-–:,.]+")).firstOrNull { w -> w.any { it.isLetter() } }?.lowercase(Taal.locale).orEmpty()
+        val wg = l.groupBy { slowo(it) }
+        val duze = wg.filter { it.value.size >= 2 && it.key.isNotBlank() }
+        val reszta = l.filter { slowo(it) !in duze.keys }
+        duze.entries.sortedWith(compareBy(java.text.Collator.getInstance(Taal.locale)) { it.key })
+            .map { (k, a) -> k.replaceFirstChar { it.titlecase(Taal.locale) } to a } + (if (reszta.isNotEmpty()) listOf(Taal.s(R.string.grupy_inne) to reszta) else emptyList())
+    }
+}
+
 /** "Malaisie" vinden met "malaisie" (accenten negeren) */
 private fun zonderAccent(s: String) = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}"), "")
 
@@ -89,7 +108,15 @@ fun AlbumsScherm(staat: AlbumsStaat, nav: Nav) {
     val wersja = Edycja.wersjaAlbumow
     val start = remember { wersja }
     LaunchedEffect(wersja) { if (wersja != start) staat.herlaad() }
-    val lijst = remember(staat.albums, staat.volgorde, staat.alleenGedeeld, staat.zoek) { staat.zichtbaar() }
+    val lijstPlat = remember(staat.albums, staat.volgorde, staat.alleenGedeeld, staat.zoek) { staat.zichtbaar() }
+    // grupy z nagłówkami; lijst = albumy w kolejności siatki, poz = ich pozycje w siatce (nagłówki wliczone)
+    val grupy = remember(lijstPlat, staat.grupy) { grupujAlbumy(lijstPlat, staat.grupy) }
+    val lijst = remember(grupy) { grupy.flatMap { it.second } }
+    val poz = remember(grupy) {
+        val uit = ArrayList<Int>(); var p = 1
+        grupy.forEach { (kop, a) -> if (kop != null) p++; a.forEach { _ -> uit += p; p++ } }
+        uit.toIntArray()
+    }
     val eerste = remember { FocusRequester() }
     val terug = remember { FocusRequester() }
     var skok by remember { mutableStateOf<String?>(null) }
@@ -121,6 +148,10 @@ fun AlbumsScherm(staat: AlbumsStaat, nav: Nav) {
                         tekst = stringResource(v.label))
                     }
                     Keuze(selected = staat.alleenGedeeld, onClick = { staat.alleenGedeeld = !staat.alleenGedeeld }, tekst = stringResource(R.string.gedeeld))
+                    Keuze(selected = staat.grupy != AlbumGrupy.BRAK, onClick = { staat.grupy = AlbumGrupy.entries[(staat.grupy.ordinal + 1) % AlbumGrupy.entries.size] },
+                        tekst = stringResource(R.string.grupy_label, stringResource(staat.grupy.label)))
+                    if (OfflineAlbumy.ids().isNotEmpty()) Keuze(selected = false, onClick = { OfflineAlbumy.otwarte = true },
+                        tekst = stringResource(R.string.offline_przycisk, OfflineAlbumy.ids().size))
                     Keuze(
                         selected = staat.zoek.isNotBlank(), onClick = { zoekOpen = true }, modifier = Modifier.focusRequester(zoekKnop),
                         leadingIcon = { Icon(Icons.Filled.Search, null, Modifier.width(18.dp)) },
@@ -129,13 +160,18 @@ fun AlbumsScherm(staat: AlbumsStaat, nav: Nav) {
             }
         }
         if (staat.fout != null && staat.albums.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Melding(stringResource(R.string.albums_niet_geladen), staat.fout) }
-        items(lijst, key = { it.id }) { a ->
+        grupy.forEach { (kop, albumy) ->
+          if (kop != null) item(span = { GridItemSpan(maxLineSpan) }, key = "g:$kop") {
+            Text(kop, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 6.dp))
+          }
+          items(albumy, key = { it.id }) { a ->
             AlbumKaart(
                 a, (if (a.id == staat.laatsteFocus) Modifier.focusRequester(terug) else Modifier).then(if (a.id == skok) Modifier.focusRequester(skokFr) else Modifier),
                 onFocus = { staat.laatsteFocus = a.id },
             ) {
                 nav.open(Scherm.Tijdlijn(a.naam, albumSub(a), Filter(albumId = a.id), !a.oudsteEerst, false, nav.scope))
             }
+          }
         }
     }
     ScrolBalk(
@@ -154,8 +190,8 @@ fun AlbumsScherm(staat: AlbumsStaat, nav: Nav) {
                 label = { i -> lijst.getOrNull(ankers[i])?.naam },
                 sub = { i -> "${Taal.getal(ankers[i] + 1)} / ${Taal.getal(n)}" },
                 groot = grootPer(4, ankers.size),
-                huidige = { ankers.indexOfLast { it <= (staat.grid.firstVisibleItemIndex - 1).coerceAtLeast(0) }.coerceAtLeast(0) },
-                ga = { i -> skokScope.launch { staat.grid.scrollToItem(ankers[i] + 1); skok = lijst.getOrNull(ankers[i])?.id } },
+                huidige = { ankers.indexOfLast { poz.getOrElse(it) { 0 } <= staat.grid.firstVisibleItemIndex }.coerceAtLeast(0) },
+                ga = { i -> skokScope.launch { staat.grid.scrollToItem(poz.getOrElse(ankers[i]) { ankers[i] + 1 }); skok = lijst.getOrNull(ankers[i])?.id } },
                 terug = { runCatching { terug.requestFocus() } },
             )
         },

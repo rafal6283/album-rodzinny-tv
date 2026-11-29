@@ -167,6 +167,7 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
         if (alles) item { Keuzes(stringResource(R.string.dia_beeld), stringResource(R.string.dia_beeld_uitleg), DiaBeeld.entries.map { stringResource(it.label) }, Instellingen.diaBeeld.ordinal) { Instellingen.diaBeeld = DiaBeeld.entries[it] } }
         // muzyka w tle pokazu (liczba wierszy wliczona w dreamItem)
         schakel(R.string.dia_opisy, R.string.dia_opisy_uitleg, uitAan, Instellingen.diaOpisy) { Instellingen.diaOpisy = it }
+        schakel(R.string.dia_osoby, R.string.dia_osoby_uitleg, uitAan, Instellingen.diaOsoby) { Instellingen.diaOsoby = it }
         schakel(R.string.ken_burns_twarze, R.string.ken_burns_twarze_uitleg, uitAan, Instellingen.kenBurnsTwarze) { Instellingen.kenBurnsTwarze = it }
         schakel(R.string.muzyka, R.string.muzyka_uitleg, uitAan, Instellingen.muzyka) { Instellingen.muzyka = it }
         if (Instellingen.muzyka) item {
@@ -209,6 +210,7 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
         if (alles) schakel(R.string.ken_burns, R.string.dream_ken_burns_uitleg, uitAan, Instellingen.dreamKenBurns) { Instellingen.dreamKenBurns = it }
         if (alles) schakel(R.string.dream_info, R.string.dream_info_uitleg, uitAan, Instellingen.dreamInfo) { Instellingen.dreamInfo = it }
         if (alles) schakel(R.string.dream_ring, R.string.dream_ring_uitleg, uitAan, Instellingen.dreamRing) { Instellingen.dreamRing = it }
+        schakel(R.string.dream_pogoda, R.string.dream_pogoda_uitleg, uitAan, Instellingen.dreamPogoda) { Instellingen.dreamPogoda = it }
         // ramka cyfrowa: godziny pracy i przyciemnienie wieczorem
         item {
             val godz = (0..23).toList()
@@ -546,7 +548,7 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
 }
 
 /** Item-index van de groepskop "Screensaver" in de lijst: kop + regel Basis/Alle + groep Diashow (1 + 3 of 6 regels). */
-private fun dreamItem(alles: Boolean) = 3 + (if (alles) 6 else 3) + 3 + (if (Instellingen.muzyka) 1 else 0)
+private fun dreamItem(alles: Boolean) = 3 + (if (alles) 6 else 3) + 4 + (if (Instellingen.muzyka) 1 else 0)
 /** Screensaver-groep in de instellingen tonen (sinds 2.2; false verbergt de groep weer, de DreamService blijft bestaan). */
 const val SCREENSAVER_AAN = true
 

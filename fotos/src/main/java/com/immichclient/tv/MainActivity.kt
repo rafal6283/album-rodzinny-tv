@@ -157,6 +157,8 @@ sealed class Scherm {
     class Statystyki(scope: CoroutineScope) : Scherm() { val staat = StatystykiStaat(scope) }
     class Wyjazdy(scope: CoroutineScope) : Scherm() { val staat = WyjazdyStaat(scope) }
     class GdzieTo(scope: CoroutineScope) : Scherm() { val staat = GdzieToStaat(scope) }
+    class Ogladamy(scope: CoroutineScope) : Scherm() { val staat = OgladamyStaat(scope) }
+    class Turniej(scope: CoroutineScope) : Scherm() { val staat = TurniejStaat(scope) }
     class ZgadnijRok(scope: CoroutineScope) : Scherm() { val staat = ZgadnijRokStaat(scope) }
     class Kosz(scope: CoroutineScope) : Scherm() { val res = Resultaten(scope).also { it.start { s -> Immich.kosz(s) } } }
     class Popraw(osobaId: String, imie: String, scope: CoroutineScope, val wyborGlownego: Boolean = false) : Scherm() { val staat = PoprawStaat(osobaId, imie, scope) }
@@ -697,6 +699,8 @@ private fun FotosApp(finish: () -> Unit, herstart: () -> Unit, testIndex: Int = 
                         is Scherm.Statystyki -> StatystykiScherm(scherm.staat, nav)
                         is Scherm.Wyjazdy -> WyjazdyScherm(scherm.staat, nav)
                         is Scherm.GdzieTo -> GdzieToScherm(scherm.staat, nav)
+                        is Scherm.Ogladamy -> OgladamyScherm(scherm.staat)
+                        is Scherm.Turniej -> TurniejScherm(scherm.staat, nav)
                         is Scherm.ZgadnijRok -> ZgadnijRokScherm(scherm.staat, nav)
                         is Scherm.Kosz -> KoszScherm(scherm, nav)
                         is Scherm.Powroty -> PowrotyScherm(scherm.staat, nav)

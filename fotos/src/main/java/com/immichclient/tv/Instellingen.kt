@@ -64,6 +64,12 @@ object Instellingen {
     /** muzyka w tle pokazu: włączona + adres strumienia lub pliku (radio internetowe, mp3 z serwera domowego) */
     /** opis zdjęcia z Immich jako napis w trakcie pokazu */
     var diaOpisy by bool("dia_opisy", true)
+    /** w pokazie podpis: kto jest na zdjęciu, miejsce, data */
+    var diaOsoby by bool("dia_osoby", false)
+    /** zegar i pogoda (Open-Meteo) na wygaszaczu / w ramce */
+    var dreamPogoda by bool("dream_pogoda", false)
+    /** albumy zapisane na telewizorze (dostępne bez serwera), id po przecinku */
+    var offlineAlbumy by tekst("offline_albumy", "")
     var muzyka by bool("muzyka", false)
     var muzykaUrl by tekst("muzyka_url", "")
 
