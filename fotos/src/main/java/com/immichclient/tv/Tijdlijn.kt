@@ -129,6 +129,9 @@ class TijdlijnStaat(val filter: Filter, nieuwsteEerst: Boolean, private val scop
         herlaad()
     }
 
+    /** stan ulubionych przy ostatnim wczytaniu (sekcja Ulubione: po zmianie wczytuje się od nowa) */
+    var wersjaUlubionych = Ulubione.wersja
+
     /** Alles opnieuw ophalen (volgorde of partner-instelling veranderd). */
     fun herlaad() {
         geladen.clear(); regelCache.clear(); rijCache.clear(); onderweg.clear(); maanden = emptyList()
@@ -228,6 +231,12 @@ fun TijdlijnScherm(scherm: Scherm.Tijdlijn, nav: Nav) {
     }
     val staat = scherm.staat
     val scope = rememberCoroutineScope()
+    // sekcja Ulubione: po dodaniu / usunięciu ulubionego (gdziekolwiek) lista od nowa — ale nie pod otwartą przeglądarką
+    LaunchedEffect(Ulubione.wersja, Ulubione.przegladarki) {
+        if (staat.filter.favorieten && staat.wersjaUlubionych != Ulubione.wersja && Ulubione.przegladarki == 0) {
+            staat.wersjaUlubionych = Ulubione.wersja; staat.herlaad()
+        }
+    }
     // hoofdtijdlijn heet zoals de app (instelling Naam en icoon), ook als hij al bestond toen die veranderde
     val titel = if (scherm.metHerinneringen) stringResource(Instellingen.uiterlijk.label) else scherm.titel
     var kiezer by remember { mutableStateOf(false) }
