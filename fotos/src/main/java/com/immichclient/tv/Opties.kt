@@ -243,7 +243,11 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
         item { Keuzes(stringResource(R.string.uklad), stringResource(R.string.uklad_uitleg), listOf(stringResource(R.string.uklad_kwadraty), stringResource(R.string.uklad_immich)), if (Instellingen.kwadraty) 0 else 1) { Instellingen.kwadraty = it == 0 } }
         item { Keuzes(stringResource(R.string.grootte), stringResource(R.string.grootte_uitleg), RijMaat.entries.map { stringResource(it.label) }, Instellingen.rijMaat.ordinal) { Instellingen.rijMaat = RijMaat.entries[it] } }
         if (alles) item { Keuzes(stringResource(R.string.volgorde), stringResource(R.string.tijdlijn_volgorde_uitleg), listOf(stringResource(R.string.nieuwste_eerst), stringResource(R.string.oudste_eerst)), if (Instellingen.nieuwsteEerst) 0 else 1) { Instellingen.nieuwsteEerst = it == 0 } }
-        if (alles) schakel(R.string.partner, R.string.partner_uitleg, uitAan, Instellingen.partners) { Instellingen.partners = it }
+        item {
+            // udostępnianie partnerskie w Immich: kto udostępnia mi zdjęcia (oś czasu pokazuje też ich zdjęcia)
+            val kto = partnerzyOpis()
+            Keuzes(stringResource(R.string.partner), listOfNotNull(stringResource(R.string.partner_uitleg), kto).joinToString("  ·  "), uitAan, if (Instellingen.partners) 1 else 0) { Instellingen.partners = it == 1 }
+        }
         if (alles) schakel(R.string.herinneringen_boven, R.string.herinneringen_boven_uitleg, uitAan, Instellingen.herinneringen) { Instellingen.herinneringen = it }
         schakel(R.string.tego_dnia_start, R.string.tego_dnia_start_uitleg, uitAan, Instellingen.tegoDniaStart) { Instellingen.tegoDniaStart = it }
         schakel(R.string.urodziny_start, R.string.urodziny_start_uitleg, uitAan, Instellingen.urodzinyStart) { Instellingen.urodzinyStart = it }
@@ -284,6 +288,7 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
         schakel(R.string.kaart_kraje, R.string.kaart_kraje_uitleg, uitAan, Instellingen.kaartKraje) { Instellingen.kaartKraje = it }
 
         groep(R.string.groep_uiterlijk)
+        schakel(R.string.tryb_senior, R.string.tryb_senior_uitleg, uitAan, Instellingen.trybSenior) { Instellingen.trybSenior = it }
         item {
             val nazwy = Sectie.menu().filter { it != Sectie.INSTELLINGEN }.map { nazwaSekcji(it) }
             Actie(stringResource(R.string.menu_kolejnosc), nazwy.joinToString(" · "), Modifier.focusRequester(menuRegel)) { menuKolejnosc = true }

@@ -40,6 +40,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -72,6 +73,7 @@ import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Videocam
@@ -364,6 +366,12 @@ fun Kijker(staat: KijkerStaat, opKaart: ((Asset) -> Unit)? = null, sluit: (Asset
             // błędnie przypisane zdjęcie: odepnij tę osobę albo przepisz twarz do innej (oś czasu odświeży się po zamknięciu)
             Akcja.NIE_TA -> if (huidig != null && osobaZrodla != null) Podreczne.odepnijOsobe(huidig.id, osobaZrodla) { Edycja.odpiete[huidig.id] = true }
             Akcja.INNA -> if (huidig != null && osobaZrodla != null) { staat.diashow = false; Podreczne.przepisanie = listOf(huidig.id) to osobaZrodla }
+            // ❤️ zdjęcia we wspólnym albumie (aktywność Immich, widoczna u wszystkich uczestników albumu)
+            Akcja.SERCE -> if (huidig != null && albumZrodla != null) zakres.launch {
+                runCatching { Komentarze.przelaczSerce(albumZrodla, huidig.id) }
+                    .onSuccess { staat.komunikat = ctx.getString(if (it) R.string.kom_polubiono else R.string.kom_cofnieto) }
+                    .onFailure { staat.komunikat = Edycja.blad(it) }
+            }
             Akcja.OBROC -> if (huidig != null) {
                 val st = Obroty.obroc(huidig.id)
                 staat.komunikat = if (st == 0) ctx.getString(R.string.obrot_brak) else ctx.getString(R.string.obrot_ustawiony, st)
@@ -463,7 +471,7 @@ fun Kijker(staat: KijkerStaat, opKaart: ((Asset) -> Unit)? = null, sluit: (Asset
                 }
             }
             // cyfry 0–5: ocena gwiazdkami (0 = bez oceny)
-            if (k in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_5 && huidig != null && !Synology.jestSyno(huidig.id) && !Instellingen.trybDzieciecy) {
+            if (k in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_5 && huidig != null && !Synology.jestSyno(huidig.id) && !Instellingen.bezEdycji) {
                 val g = k - KeyEvent.KEYCODE_0
                 Edycja.zakres.launch {
                     runCatching { Immich.ocen(huidig.id, g) }
@@ -825,6 +833,9 @@ private fun Video(a: Asset, staat: KijkerStaat, zrodlo: String = a.id, live: Boo
         // pełny pasek z podpowiedziami: po każdym klawiszu (i przy starcie filmu) przez kilka sekund oraz na pauzie
         val pauza = !staat.speeltVideo && speler.playbackState == Player.STATE_READY && !speler.playWhenReady
         val pelny = !live && !staat.videoFout && !staat.pasek && !staat.info && (teraz - staat.actief < 4000 || pauza || staat.strzalkaPrzewija)
+        // podgląd klatki przy przewijaniu (◀▶): klatka z miejsca docelowego, nad paskiem
+        val przewija = !live && (teraz - staat.przewinieto < 1200 || staat.strzalkaPrzewija)
+        val klatka = podgladKlatki(a, przewija, poz)
         if (!live) androidx.compose.animation.AnimatedContent(pelny, Modifier.align(Alignment.BottomStart).fillMaxWidth(), label = "pasekWideo") { duzy ->
             // poza chwilą po naciśnięciu klawisza (i pauzą) nic nie zasłania filmu — także cienki pasek postępu znika
             if (!duzy) Box(Modifier.fillMaxWidth().height(1.dp))
@@ -832,6 +843,12 @@ private fun Video(a: Asset, staat: KijkerStaat, zrodlo: String = a.id, live: Boo
                 Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xD0000000))))
                     .padding(start = 40.dp, end = 40.dp, top = 56.dp, bottom = 26.dp),
             ) {
+                if (przewija && klatka != null) Row(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                    Spacer(Modifier.weight(deel + 0.001f))
+                    androidx.compose.foundation.Image(klatka, null, Modifier.size(240.dp, 135.dp).background(Color.Black, RoundedCornerShape(8.dp))
+                        .border(2.dp, Color.White, RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
+                    Spacer(Modifier.weight(1f - deel + 0.001f))
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (pauza) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, Modifier.size(28.dp), tint = Color.White)
                     Text(czasFilmu(poz), style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.padding(start = 14.dp, end = 16.dp))
@@ -1028,7 +1045,7 @@ private fun OsobyRegel(osoby: List<Persoon>) {
 }
 
 /** Akcje dolnego paska przeglądarki (▼), jak okrągłe przyciski w Immichin. */
-enum class Akcja { POPRZEDNI, NASTEPNY, POKAZ, ULUBIONE, SZCZEGOLY, POWIEKSZ, OBROC, LIVE, UDOSTEPNIJ, KOD_QR, WYCZYSC, ALBUM, Z_ALBUMU, OKLADKA, GLOWNE, NIE_TA, INNA, TWARZE, MAPA }
+enum class Akcja { POPRZEDNI, NASTEPNY, POKAZ, ULUBIONE, SZCZEGOLY, POWIEKSZ, OBROC, SERCE, LIVE, UDOSTEPNIJ, KOD_QR, WYCZYSC, ALBUM, Z_ALBUMU, OKLADKA, GLOWNE, NIE_TA, INNA, TWARZE, MAPA }
 
 fun akcjeDla(a: Asset?, zMapa: Boolean, zAlbumu: Boolean = false, zOsoby: Boolean = false): List<Akcja> = if (a != null && Synology.jestSyno(a.id)) listOf(Akcja.POKAZ) else buildList {
     add(Akcja.POKAZ)
@@ -1040,11 +1057,12 @@ fun akcjeDla(a: Asset?, zMapa: Boolean, zAlbumu: Boolean = false, zOsoby: Boolea
     if (a != null) add(Akcja.UDOSTEPNIJ)
     if (Udostepnianie.koszyk.isNotEmpty()) add(Akcja.KOD_QR)
     if (Udostepnianie.koszyk.isNotEmpty()) add(Akcja.WYCZYSC)
-    if (a != null && !Instellingen.trybDzieciecy) add(Akcja.ALBUM)
-    if (a != null && zAlbumu && !Instellingen.trybDzieciecy) add(Akcja.Z_ALBUMU)
-    if (a != null && zAlbumu && !Instellingen.trybDzieciecy) add(Akcja.OKLADKA)
-    if (a != null && zOsoby && !Instellingen.trybDzieciecy) { add(Akcja.GLOWNE); add(Akcja.NIE_TA); add(Akcja.INNA) }
-    if (a != null && !Instellingen.trybDzieciecy) add(Akcja.TWARZE)
+    if (a != null && !Instellingen.bezEdycji) add(Akcja.ALBUM)
+    if (a != null && zAlbumu) add(Akcja.SERCE)
+    if (a != null && zAlbumu && !Instellingen.bezEdycji) add(Akcja.Z_ALBUMU)
+    if (a != null && zAlbumu && !Instellingen.bezEdycji) add(Akcja.OKLADKA)
+    if (a != null && zOsoby && !Instellingen.bezEdycji) { add(Akcja.GLOWNE); add(Akcja.NIE_TA); add(Akcja.INNA) }
+    if (a != null && !Instellingen.bezEdycji) add(Akcja.TWARZE)
     if (zMapa && a?.lat != null) add(Akcja.MAPA)
 }
 
@@ -1111,6 +1129,7 @@ private fun PasekAkcji(staat: KijkerStaat, akcje: List<Akcja>) {
                     Akcja.NIE_TA -> Icons.Filled.PersonRemove to stringResource(R.string.osoba_nie_ta_krotko)
                     Akcja.INNA -> Icons.Filled.SwapHoriz to stringResource(R.string.osoba_inna_krotko)
                     Akcja.OBROC -> androidx.compose.material.icons.Icons.Filled.ScreenRotation to stringResource(R.string.obrot_akcja)
+                    Akcja.SERCE -> androidx.compose.material.icons.Icons.Filled.ThumbUp to stringResource(R.string.kom_serce)
                     Akcja.WYCZYSC -> Icons.Filled.DeleteSweep to stringResource(R.string.zazn_wyczysc_krotko)
                     Akcja.Z_ALBUMU -> {
                         val usuniete = staat.bron.op(staat.index)?.let { staat.usunieteZAlbumu[it.id] } == true
@@ -1170,4 +1189,32 @@ object Obroty {
         prefs.edit().apply { if (n == 0) remove(id) else putInt(id, n) }.apply()
         return n
     }
+}
+
+/**
+ * Podgląd klatki filmu w miejscu docelowym przewijania: MediaMetadataRetriever na wersji z serwera (z kluczem),
+ * najbliższa klatka kluczowa, co ~1,5 s pozycji; tylko filmy z Immich.
+ */
+@Composable
+private fun podgladKlatki(a: Asset, aktywny: Boolean, pozMs: Long): androidx.compose.ui.graphics.ImageBitmap? {
+    if (Synology.jestSyno(a.id)) return null
+    val retr = remember(a.id) { lazy { android.media.MediaMetadataRetriever() } }
+    DisposableEffect(a.id) { onDispose { if (retr.isInitialized()) runCatching { retr.value.release() } } }
+    var gotowy by remember(a.id) { mutableStateOf(false) }
+    var klatka by remember(a.id) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    val krok = pozMs / 1500
+    LaunchedEffect(a.id, aktywny, krok) {
+        if (!aktywny) return@LaunchedEffect
+        delay(120)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val r = retr.value
+                if (!gotowy) { r.setDataSource(Immich.video(a.id), mapOf("x-api-key" to Immich.sleutel)); gotowy = true }
+                val b = if (android.os.Build.VERSION.SDK_INT >= 27) r.getScaledFrameAtTime(pozMs * 1000, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 320, 180)
+                    else r.getFrameAtTime(pozMs * 1000, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                b?.let { klatka = it.asImageBitmap() }
+            }.onFailure { Log.w("Fotos", "klatka", it) }
+        }
+    }
+    return klatka
 }

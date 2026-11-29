@@ -153,6 +153,11 @@ sealed class Scherm {
     class Duplikaty(scope: CoroutineScope) : Scherm() { val staat = DuplikatyStaat(scope) }
     class PrzedUrodzeniem(scope: CoroutineScope) : Scherm() { val staat = PrzedUrodzeniemStaat(scope) }
     class PodobneOsoby(scope: CoroutineScope) : Scherm() { val staat = PodobneOsobyStaat(scope) }
+    class KalendarzZdjec(scope: CoroutineScope) : Scherm() { val staat = KalendarzStaat(scope) }
+    class Statystyki(scope: CoroutineScope) : Scherm() { val staat = StatystykiStaat(scope) }
+    class Wyjazdy(scope: CoroutineScope) : Scherm() { val staat = WyjazdyStaat(scope) }
+    class GdzieTo(scope: CoroutineScope) : Scherm() { val staat = GdzieToStaat(scope) }
+    class ZgadnijRok(scope: CoroutineScope) : Scherm() { val staat = ZgadnijRokStaat(scope) }
     class Kosz(scope: CoroutineScope) : Scherm() { val res = Resultaten(scope).also { it.start { s -> Immich.kosz(s) } } }
     class Popraw(osobaId: String, imie: String, scope: CoroutineScope, val wyborGlownego: Boolean = false) : Scherm() { val staat = PoprawStaat(osobaId, imie, scope) }
     class Powroty(scope: CoroutineScope) : Scherm() { val staat = PowrotyStaat(scope) }
@@ -285,7 +290,16 @@ class MainActivity : ComponentActivity() {
             // `--es update_test 2.0`: doen alsof die versie geïnstalleerd is (updatecheck/-venster testen)
             Update.testVersie = intent.getStringExtra("update_test")
         }
-        setContent { FotosThema { FotosApp(finish = ::finish, herstart = ::recreate, testIndex = testIndex, startSectie = startSectie, instelTest = instelTest, taalTest = taalTest) } }
+        setContent {
+            FotosThema {
+                // tryb Dziadkowie: wszystko ~20 % większe (kafle i napisy)
+                val d = androidx.compose.ui.platform.LocalDensity.current
+                val skala = if (Instellingen.trybSenior) 1.2f else 1f
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * skala, d.fontScale)) {
+                    FotosApp(finish = ::finish, herstart = ::recreate, testIndex = testIndex, startSectie = startSectie, instelTest = instelTest, taalTest = taalTest)
+                }
+            }
+        }
     }
 
     /** Terug lang ingedrukt = menu (lade); de key-up erna mag dan geen gewone Terug meer zijn */
@@ -679,6 +693,11 @@ private fun FotosApp(finish: () -> Unit, herstart: () -> Unit, testIndex: Int = 
                         is Scherm.Duplikaty -> DuplikatyScherm(scherm.staat)
                         is Scherm.PrzedUrodzeniem -> PrzedUrodzeniemScherm(scherm.staat, nav)
                         is Scherm.PodobneOsoby -> PodobneOsobyScherm(scherm.staat, nav)
+                        is Scherm.KalendarzZdjec -> KalendarzScherm(scherm.staat, nav)
+                        is Scherm.Statystyki -> StatystykiScherm(scherm.staat, nav)
+                        is Scherm.Wyjazdy -> WyjazdyScherm(scherm.staat, nav)
+                        is Scherm.GdzieTo -> GdzieToScherm(scherm.staat, nav)
+                        is Scherm.ZgadnijRok -> ZgadnijRokScherm(scherm.staat, nav)
                         is Scherm.Kosz -> KoszScherm(scherm, nav)
                         is Scherm.Powroty -> PowrotyScherm(scherm.staat, nav)
                         is Scherm.Kolory -> KoloryScherm(nav)

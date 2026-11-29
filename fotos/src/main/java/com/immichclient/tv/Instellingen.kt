@@ -104,6 +104,10 @@ object Instellingen {
     var herinneringen by bool("herinneringen", true)
     /** tryb dziecięcy tego profilu: ukryte albumy i osoby, bez edycji, Ustawienia za PIN-em rodzica */
     var trybDzieciecy by bool("tryb_dzieciecy", false)
+    /** tryb „Dziadkowie”: duże kafle i napisy, tylko podstawowe sekcje, bez edycji */
+    var trybSenior by bool("tryb_senior", false)
+    /** bez edycji i porządków: profil dziecięcy albo tryb Dziadkowie */
+    val bezEdycji: Boolean get() = trybDzieciecy || trybSenior
     /** ukryte w trybie dziecięcym: id albumów i osób po przecinku */
     var ukryteAlbumy by tekst("ukryte_albumy", "")
     var ukryteOsoby by tekst("ukryte_osoby", "")

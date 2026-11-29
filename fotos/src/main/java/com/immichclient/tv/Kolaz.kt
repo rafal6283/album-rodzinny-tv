@@ -171,7 +171,7 @@ fun KolazWarstwa() {
                     } else Text(stringResource(R.string.fout_geen_netwerk), color = Kleur.zacht)
                 }
                 Knop(stringResource(R.string.kolaz_na_telefon), null, Modifier.width(300.dp).focusRequester(fr)) { Udostepnianie.zapewnijSerwer(ctx); qr = true }
-                if (!Instellingen.trybDzieciecy) Knop(stringResource(R.string.kolaz_do_immich), null, Modifier.width(300.dp)) {
+                if (!Instellingen.bezEdycji) Knop(stringResource(R.string.kolaz_do_immich), null, Modifier.width(300.dp)) {
                     val f = Kolaz.plik ?: return@Knop
                     Edycja.zakres.launch {
                         runCatching { Immich.wgraj(f, "album-rodzinny-kolaz-${System.currentTimeMillis()}.jpg") }

@@ -37,6 +37,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CalendarViewMonth
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PhotoLibrary
@@ -349,6 +352,12 @@ fun TijdlijnScherm(scherm: Scherm.Tijdlijn, nav: Nav) {
                                 selected = false, onClick = { kiezer = true }, modifier = Modifier.focusRequester(datumKnop),
                                 leadingIcon = { Icon(Icons.Filled.CalendarMonth, null, Modifier.width(18.dp)) },
                             tekst = stringResource(R.string.ga_naar_datum))
+                            if (scherm.metHerinneringen) {
+                                Keuze(selected = false, onClick = { nav.open(Scherm.KalendarzZdjec(nav.scope)) },
+                                    leadingIcon = { Icon(Icons.Filled.CalendarViewMonth, null, Modifier.width(18.dp)) }, tekst = stringResource(R.string.kal_tytul))
+                                Keuze(selected = false, onClick = { nav.open(Scherm.Statystyki(nav.scope)) },
+                                    leadingIcon = { Icon(Icons.Filled.BarChart, null, Modifier.width(18.dp)) }, tekst = stringResource(R.string.stat_tytul))
+                            }
                             // odliczanie do urodzin (główna oś czasu): najbliższe w ciągu 30 dni, OK = zdjęcia z jej urodzin
                             if (scherm.metHerinneringen) {
                                 LaunchedEffect(Unit) { Kalendarz.laduj() }
@@ -380,7 +389,7 @@ fun TijdlijnScherm(scherm: Scherm.Tijdlijn, nav: Nav) {
                             }
                             // korekta dopasowań: siatka twarzy osoby, błędne zaznaczyć i przepisać
                             staat.filter.persoonId?.let { id ->
-                                if (!Instellingen.trybDzieciecy) Keuze(
+                                if (!Instellingen.bezEdycji) Keuze(
                                     selected = false, onClick = { nav.open(Scherm.Popraw(id, scherm.titel, nav.scope)) },
                                     leadingIcon = { Icon(androidx.compose.material.icons.Icons.Filled.FaceRetouchingNatural, null, Modifier.width(18.dp)) },
                                     tekst = stringResource(R.string.popraw_przycisk),
@@ -396,14 +405,20 @@ fun TijdlijnScherm(scherm: Scherm.Tijdlijn, nav: Nav) {
                                 )
                             }
                             // edycja: osoba (imię, data urodzenia, ukrycie, połączenie) albo nazwa albumu
-                            if ((staat.filter.persoonId != null || staat.filter.albumId != null) && !Instellingen.trybDzieciecy) Keuze(
+                            if ((staat.filter.persoonId != null || staat.filter.albumId != null) && !Instellingen.bezEdycji) Keuze(
                                 selected = false, onClick = { edycja = true }, modifier = Modifier.focusRequester(edycjaKnop),
                                 leadingIcon = { Icon(Icons.Filled.Edit, null, Modifier.width(18.dp)) },
                                 tekst = stringResource(if (staat.filter.persoonId != null) R.string.edytuj_osobe else R.string.album_zmien_nazwe),
                             )
+                            // komentarze i ❤️ (albumy udostępnione innym kontom)
+                            staat.filter.albumId?.let { albumId ->
+                                Keuze(selected = false, onClick = { Komentarze.album = albumId to scherm.titel },
+                                    leadingIcon = { Icon(androidx.compose.material.icons.Icons.Filled.ChatBubbleOutline, null, Modifier.width(18.dp)) },
+                                    tekst = stringResource(R.string.kom_przycisk))
+                            }
                             // usunięcie całego albumu (zdjęcia zostają w bibliotece), z potwierdzeniem
                             staat.filter.albumId?.let { albumId ->
-                                if (!Instellingen.trybDzieciecy) Keuze(
+                                if (!Instellingen.bezEdycji) Keuze(
                                     selected = false,
                                     onClick = { Podreczne.poUsunieciu = { nav.terug() }; Podreczne.usuwanie = albumId to scherm.titel },
                                     leadingIcon = { Icon(androidx.compose.material.icons.Icons.Filled.DeleteOutline, null, Modifier.width(18.dp)) },

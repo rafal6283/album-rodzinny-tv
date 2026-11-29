@@ -701,7 +701,7 @@ fun LijstScherm(scherm: Scherm.Lijst, nav: Nav) {
                         leadingIcon = { androidx.tv.material3.Icon(androidx.compose.material.icons.Icons.Filled.Shuffle, null, Modifier.size(18.dp)) },
                         tekst = stringResource(R.string.pokaz_losowo),
                     )
-                    if (scherm.zaznaczanie && scherm.osoba == null && res.assets.isNotEmpty() && !Instellingen.trybDzieciecy) Keuze(
+                    if (scherm.zaznaczanie && scherm.osoba == null && res.assets.isNotEmpty() && !Instellingen.bezEdycji) Keuze(
                         selected = false,
                         onClick = {
                             res.assets.filter { !Udostepnianie.zawiera(it) }.forEach { Udostepnianie.przelacz(it) }
@@ -711,7 +711,7 @@ fun LijstScherm(scherm: Scherm.Lijst, nav: Nav) {
                         leadingIcon = { androidx.tv.material3.Icon(androidx.compose.material.icons.Icons.Filled.DoneAll, null, Modifier.size(18.dp)) },
                         tekst = stringResource(R.string.przed_ur_zaznacz),
                     )
-                    scherm.osoba?.takeIf { res.assets.isNotEmpty() && !Instellingen.trybDzieciecy }?.let { (oid, imie) ->
+                    scherm.osoba?.takeIf { res.assets.isNotEmpty() && !Instellingen.bezEdycji }?.let { (oid, imie) ->
                         // wszystkie naraz: zaznacz (potem przytrzymanie OK = operacje zbiorcze) albo odepnij od razu
                         Keuze(
                             selected = false,

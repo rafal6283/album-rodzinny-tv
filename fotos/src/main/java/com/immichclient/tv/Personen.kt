@@ -141,7 +141,7 @@ fun PersonenScherm(staat: PersonenStaat, nav: Nav) {
                         if (staat.metNaamloos) {
                             // „Kto to jest?”: nazywanie twarzy bez imienia jedna po drugiej
                             val bezImion = staat.alle.count { Edycja.widoczna(it) && Edycja.imie(it).isBlank() }
-                            if (bezImion > 0 && !Instellingen.trybDzieciecy) Keuze(
+                            if (bezImion > 0 && !Instellingen.bezEdycji) Keuze(
                                 selected = false, onClick = { ktoOtwarte = true },
                                 leadingIcon = { Icon(Icons.Filled.Face, null, Modifier.width(18.dp)) },
                                 tekst = stringResource(R.string.kto_przycisk, Taal.getal(bezImion)),

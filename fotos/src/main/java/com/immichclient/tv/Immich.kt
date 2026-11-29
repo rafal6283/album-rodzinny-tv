@@ -865,6 +865,42 @@ object Immich {
     /** Jedno zdjęcie po id (kafelek kanału na ekranie głównym). */
     suspend fun zasob(id: String): Asset = withContext(Dispatchers.Default) { asset(JSONObject(get("/assets/$id"))) }
 
+    // ---- Komentarze i ❤️ we wspólnych albumach (activity.read / activity.create / activity.delete) ----
+
+    private var mojeIdPamiec: String? = null
+    suspend fun mojeId(): String = mojeIdPamiec ?: JSONObject(get("/users/me")).optString("id").also { mojeIdPamiec = it }
+
+    suspend fun aktywnosci(albumId: String, assetId: String?): List<Aktywnosc> = withContext(Dispatchers.Default) {
+        val a = JSONArray(get("/activities?albumId=$albumId" + (assetId?.let { "&assetId=$it" } ?: "")))
+        (0 until a.length()).map { i ->
+            val o = a.getJSONObject(i); val u = o.optJSONObject("user")
+            Aktywnosc(o.getString("id"), o.optString("type"), o.optString("comment").takeIf { it.isNotBlank() && it != "null" },
+                o.optString("assetId").takeIf { it.isNotBlank() && it != "null" }, u?.optString("name").orEmpty(), u?.optString("id").orEmpty(), o.optString("createdAt"))
+        }
+    }
+
+    suspend fun dodajAktywnosc(albumId: String, assetId: String?, typ: String, tekst: String?) {
+        post("/activities", JSONObject().put("albumId", albumId).put("type", typ).apply { assetId?.let { put("assetId", it) }; tekst?.let { put("comment", it) } })
+    }
+
+    suspend fun usunAktywnosc(id: String) { haal(Request.Builder().url("$api/activities/$id").delete().build()) }
+
+    /** Imiona osób, które udostępniają mi swoje zdjęcia (udostępnianie partnerskie). */
+    suspend fun partnerzy(): List<String> = withContext(Dispatchers.Default) {
+        val a = JSONArray(get("/partners?direction=shared-with"))
+        (0 until a.length()).map { a.getJSONObject(it).optString("name") }.filter { it.isNotBlank() }
+    }
+
+    /** Liczba zdjęć i filmów osoby (Album w liczbach). */
+    suspend fun ileZdjecOsoby(id: String): Int = JSONObject(get("/people/$id/statistics")).optInt("assets")
+
+    /** Wszystkie zdjęcia z jednego miasta (wykrywanie wyjazdów), do 1000. */
+    suspend fun zMiasta(miasto: String): List<Asset> = withContext(Dispatchers.Default) {
+        val body = JSONObject().put("size", 1000).put("page", 1).put("order", "asc").put("city", miasto).put("visibility", "timeline").put("withExif", true)
+        val a = JSONObject(post("/search/metadata", body)).getJSONObject("assets").getJSONArray("items")
+        List(a.length()) { asset(a.getJSONObject(it)) }
+    }
+
     /** Wspólne zdjęcia i filmy dwóch osób (rocznica pary), od najstarszych. */
     suspend fun wspolneZdjecia(a: String, b: String): List<Asset> = withContext(Dispatchers.Default) {
         val body = JSONObject().put("size", 1000).put("page", 1).put("order", "asc").put("withExif", true).put("personIds", JSONArray(listOf(a, b)))
