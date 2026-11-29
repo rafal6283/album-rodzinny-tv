@@ -1387,4 +1387,6 @@
     <string name="filtr_ulubione">"Nur Favoriten"</string>
     <plurals name="nowe_twarze"><item quantity="one">%1$d neues Gesicht</item><item quantity="other">%1$d neue Gesichter</item></plurals>
     <string name="bardzo_maly">"Sehr klein"</string>
+    <string name="dokladne_miejsca">"Genauere Ortsnamen"</string>
+    <string name="dokladne_miejsca_uitleg">"Kleine Dörfer statt des nächstgelegenen größeren Ortes aus der Immich-Liste. Die Namen liefert der Android-Standortdienst (Google) — dorthin gehen ungefähre Koordinaten der Fotos; Ergebnisse werden auf dem Fernseher gespeichert. In Immich ändert sich nichts."</string>
 </resources>

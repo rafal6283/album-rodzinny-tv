@@ -68,6 +68,8 @@ object Instellingen {
     var diaOsoby by bool("dia_osoby", false)
     /** zegar i pogoda (Open-Meteo) na wygaszaczu / w ramce */
     var dreamPogoda by bool("dream_pogoda", false)
+    /** dokładniejsze nazwy miejsc (usługa lokalizacji Androida zamiast listy miejscowości Immich) */
+    var dokladneMiejsca by bool("dokladne_miejsca", false)
     /** albumy zapisane na telewizorze (dostępne bez serwera), id po przecinku */
     var offlineAlbumy by tekst("offline_albumy", "")
     var muzyka by bool("muzyka", false)

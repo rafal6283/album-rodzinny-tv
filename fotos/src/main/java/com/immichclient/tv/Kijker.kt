@@ -592,7 +592,7 @@ fun Kijker(staat: KijkerStaat, opKaart: ((Asset) -> Unit)? = null, sluit: (Asset
             // opis z Immich i/lub: kto jest na zdjęciu · miejsce · data
             val linie = listOfNotNull(
                 d.omschrijving?.trim()?.ifEmpty { null }?.takeIf { Instellingen.diaOpisy },
-                listOfNotNull(d.mensen.filter { it.naam.isNotBlank() }.joinToString(", ") { it.naam }.ifEmpty { null }, huidig.stad, huidig.datum.toLocalDate().format(Formaat.dagJaar))
+                listOfNotNull(d.mensen.filter { it.naam.isNotBlank() }.joinToString(", ") { it.naam }.ifEmpty { null }, DokladneMiejsca.dla(huidig), huidig.datum.toLocalDate().format(Formaat.dagJaar))
                     .joinToString("  ·  ").takeIf { Instellingen.diaOsoby },
             )
             value = linie.joinToString("\n").ifEmpty { null }
@@ -924,7 +924,7 @@ private fun OnderBalk(a: Asset, staat: KijkerStaat, @Suppress("UNUSED_PARAMETER"
             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 val dzien = a.datum.format(java.time.format.DateTimeFormatter.ofPattern("EEEE", Taal.locale)).replaceFirstChar { it.titlecase(Taal.locale) }
                 Text("$dzien  ·  ${a.datum.format(Formaat.tijd)}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal), color = Color(0xDDFFFFFF))
-                val plaats = listOfNotNull(a.stad, a.land).joinToString(", ")
+                val plaats = listOfNotNull(miejsceZdjecia(a), a.land).joinToString(", ")
                 if (plaats.isNotEmpty()) {
                     Text("  ·  ", style = MaterialTheme.typography.titleMedium, color = Color(0xDDFFFFFF))
                     Icon(Icons.Filled.Place, null, Modifier.size(18.dp), tint = Kleur.pinezka)
@@ -998,7 +998,10 @@ private fun InfoPaneel(a: Asset, staat: KijkerStaat, metKaartSprong: Boolean) {
                     )
                     // obiektyw w jednym wierszu (bywa długi, np. „iPhone 12 mini back dual wide camera 4.2mm f/1.6”)
                     d.camera?.let { InfoRegel(Icons.Filled.CameraAlt, it, listOfNotNull(d.instellingen, d.lens).joinToString("\n").ifEmpty { null }, maxSub = 2) }
-                    (d.plaats ?: d.wspolrzedne)?.let { InfoRegel(Icons.Filled.Place, it, d.wspolrzedne.takeIf { d.plaats != null }) }
+                    // dokładniejsza nazwa (opcja): na górze, pod nią nazwa z Immich i współrzędne
+                    val dokladne = if (DokladneMiejsca.wlaczone) miejsceZdjecia(a)?.takeIf { it != a.stad } else null
+                    if (dokladne != null) InfoRegel(Icons.Filled.Place, dokladne, listOfNotNull(d.plaats, d.wspolrzedne).joinToString("  ·  ").ifEmpty { null })
+                    else (d.plaats ?: d.wspolrzedne)?.let { InfoRegel(Icons.Filled.Place, it, d.wspolrzedne.takeIf { d.plaats != null }) }
                     if (Ulubione.jest(a)) InfoRegel(Icons.Filled.Favorite, stringResource(R.string.w_ulubionych), null, kolorIkony = Color(0xFFFF5C8A))
                     val albums = albumNamen(a.id)
                     if (albums.isNotEmpty()) InfoRegel(Icons.Filled.PhotoLibrary, albums.joinToString(", "), null, maxRegels = 3)

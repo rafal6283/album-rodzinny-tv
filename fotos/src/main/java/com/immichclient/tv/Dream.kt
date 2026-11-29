@@ -478,7 +478,7 @@ fun DreamScherm(staat: DreamStaat) {
             if (Instellingen.dreamInfo) Column(Modifier.padding(start = if (Instellingen.dreamRing || staat.storing) 16.dp else 0.dp)) {
                 Text(huidig.datum.format(Formaat.dagLang).replaceFirstChar { it.titlecase(Taal.locale) }, style = TextStyle(fontFamily = Overpass, fontSize = 18.sp, color = Color.White, shadow = SCHADUW), maxLines = 1)
                 // met kaart staat de plaats bij de stip; anders hier
-                val plaats = listOfNotNull(huidig.stad, huidig.land).joinToString(", ").takeIf { it.isNotEmpty() && !(Instellingen.dreamKaart != KaartMaat.UIT && huidig.lat != null) }
+                val plaats = listOfNotNull(miejsceZdjecia(huidig), huidig.land).joinToString(", ").takeIf { it.isNotEmpty() && !(Instellingen.dreamKaart != KaartMaat.UIT && huidig.lat != null) }
                 // albums van de foto (zonder het gekozen bronalbum, dat staat er al als bronnaam)
                 val bron = bronNaam(huidig, voorraad)
                 // andere albums dan de bron(nen) zelf; met "ander album tonen" vervangen die de bronnaam ("Verjaardag" i.p.v. "Screensaver")

@@ -192,6 +192,9 @@ class StatystykiStaat(private val scope: CoroutineScope) {
         private set
     var kraje by mutableStateOf<List<Pair<String, Int>>>(emptyList())
         private set
+    /** zdjęcia (id) każdego miasta z rankingu: OK pokazuje dokładnie te zdjęcia */
+    var miastaIds: Map<String, List<String>> = emptyMap()
+        private set
     /** nazwa kraju w aplikacji → nazwa z Immich (wyszukiwanie po kraju) */
     var krajEn: Map<String, String> = emptyMap()
         private set
@@ -209,7 +212,20 @@ class StatystykiStaat(private val scope: CoroutineScope) {
             }
             runCatching { Immich.markers() }.onSuccess { mk ->
                 zMiejscem = mk.aantal
-                miasta = mk.stad.filterNotNull().groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(8).map { it.key to it.value }
+                // nazwa miejsca każdego zdjęcia: z Immich, a przy „dokładniejszych nazwach” dla 40 najczęstszych okolic (~1 km)
+                // nazwa z usługi lokalizacji (Dyzin, Jatne… zamiast „Celestynów”)
+                val nazwa = arrayOfNulls<String>(mk.aantal)
+                for (i in 0 until mk.aantal) nazwa[i] = mk.stad[i]
+                if (DokladneMiejsca.wlaczone) {
+                    val komorki = (0 until mk.aantal).groupBy { i -> "%.2f,%.2f".format(java.util.Locale.US, mk.lat[i], mk.lon[i]) }
+                    komorki.values.sortedByDescending { it.size }.take(40).forEach { idx ->
+                        val n = DokladneMiejsca.ustal(idx.map { mk.lat[it] }.average(), idx.map { mk.lon[it] }.average())
+                        if (n != null) idx.forEach { nazwa[it] = n }
+                    }
+                }
+                val wgMiejsca = (0 until mk.aantal).filter { nazwa[it] != null }.groupBy { nazwa[it]!! }
+                miasta = wgMiejsca.entries.sortedByDescending { it.value.size }.take(8).map { it.key to it.value.size }
+                miastaIds = wgMiejsca.filterKeys { k -> miasta.any { it.first == k } }.mapValues { (_, v) -> v.map { mk.id[it] } }
                 kraje = mk.land.filterNotNull().groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(8).map { it.key to it.value }
                 krajEn = (0 until mk.aantal).mapNotNull { i -> mk.land[i]?.let { l -> mk.landEngels.getOrNull(i)?.let { l to it } } }.toMap()
             }
@@ -274,7 +290,9 @@ fun StatystykiScherm(staat: StatystykiStaat, nav: Nav) {
         if (staat.miasta.isNotEmpty()) item {
             Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
                 Ranking(stringResource(R.string.stat_miasta), staat.miasta, Modifier.weight(1f)) { m ->
-                    nav.open(Scherm.Lijst(m, null, true, nav.scope) { p -> Immich.zoekTekst(null, "", p, null, ZoekFiltr(miasto = m)) })
+                    val ids = staat.miastaIds[m]
+                    if (ids != null) nav.open(Scherm.KaartFotos(m, ids, nav.scope))
+                    else nav.open(Scherm.Lijst(m, null, true, nav.scope) { p -> Immich.zoekTekst(null, "", p, null, ZoekFiltr(miasto = m)) })
                 }
                 Ranking(stringResource(R.string.stat_kraje), staat.kraje, Modifier.weight(1f)) { k ->
                     val en = staat.krajEn[k] ?: k

@@ -1394,4 +1394,6 @@
     <string name="filtr_ulubione">"Solo favoritas"</string>
     <plurals name="nowe_twarze"><item quantity="one">%1$d cara nueva</item><item quantity="other">%1$d caras nuevas</item></plurals>
     <string name="bardzo_maly">"Muy pequeño"</string>
+    <string name="dokladne_miejsca">"Nombres de lugares más precisos"</string>
+    <string name="dokladne_miejsca_uitleg">"Pueblos pequeños en lugar de la localidad mayor más cercana de la lista de Immich. Los nombres vienen del servicio de ubicación de Android (Google) — se envían coordenadas aproximadas de las fotos; los resultados se guardan en la TV. En Immich no cambia nada."</string>
 </resources>
