@@ -1387,4 +1387,6 @@
     <string name="filtr_ulubione">"Alleen favorieten"</string>
     <plurals name="nowe_twarze"><item quantity="one">%1$d nieuw gezicht</item><item quantity="other">%1$d nieuwe gezichten</item></plurals>
     <string name="bardzo_maly">"Heel klein"</string>
+    <string name="dokladne_miejsca">"Nauwkeuriger plaatsnamen"</string>
+    <string name="dokladne_miejsca_uitleg">"Kleine dorpen in plaats van de dichtstbijzijnde grotere plaats uit de lijst van Immich. Namen komen van de locatiedienst van Android (Google) — daar gaan bij benadering de coördinaten van foto’s heen; resultaten worden op de tv onthouden. In Immich verandert niets."</string>
 </resources>

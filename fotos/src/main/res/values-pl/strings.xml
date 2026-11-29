@@ -1437,4 +1437,6 @@
     <string name="filtr_ulubione">"Tylko ulubione"</string>
     <plurals name="nowe_twarze"><item quantity="one">%1$d nowa twarz</item><item quantity="few">%1$d nowe twarze</item><item quantity="many">%1$d nowych twarzy</item><item quantity="other">%1$d nowej twarzy</item></plurals>
     <string name="bardzo_maly">"Bardzo mała"</string>
+    <string name="dokladne_miejsca">"Dokładniejsze nazwy miejsc"</string>
+    <string name="dokladne_miejsca_uitleg">"Małe wsie (np. Dyzin, Jatne) zamiast najbliższej większej miejscowości z listy Immich. Nazwy ustala usługa lokalizacji Androida (Google) — trafiają tam przybliżone współrzędne zdjęć; wynik zapamiętany na telewizorze. W Immich nic się nie zmienia."</string>
 </resources>

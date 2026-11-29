@@ -283,7 +283,7 @@ fun KaartLaag(doel: Asset?, breedtePx: Int, hoogtePx: Int, maat: Float = 1f, mod
                 val p = plek(oud)
                 // 1 px speling: een stip precies op de marge (de projectie zet hem daar vaak) mag niet op afronding afvallen
                 if (s.x in -1f..oud.breedte + 1f && s.y in -1f..oud.hoogte + 1f && p.x + s.x <= breedtePx - stipMarge + 1f) {
-                    label = maandJaar(a.datum) to a.stad
+                    label = maandJaar(a.datum) to DokladneMiejsca.dla(a)
                     stipDoel = s
                     scope.launch { stip.animateTo(s, tween(700, easing = FastOutSlowInEasing)) }
                     return@collect
@@ -294,7 +294,7 @@ fun KaartLaag(doel: Asset?, breedtePx: Int, hoogtePx: Int, maat: Float = 1f, mod
             kotlinx.coroutines.delay((KAART_WACHT_MS - (System.currentTimeMillis() - t0)).coerceAtLeast(0))
             if (nieuw == null || doelNu.value?.id != a.id) return@collect
             klok.snapTo(0f); uit.snapTo(0f); stip.snapTo(nieuw.stip); stipDoel = nieuw.stip; pulseert = false
-            label = maandJaar(a.datum) to a.stad
+            label = maandJaar(a.datum) to DokladneMiejsca.dla(a)
             vorm = nieuw
         }
     }

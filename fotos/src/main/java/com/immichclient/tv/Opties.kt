@@ -288,6 +288,8 @@ fun InstellingenScherm(opnieuwKoppelen: () -> Unit, ontkoppeld: () -> Unit, toet
         item { Keuzes(stringResource(R.string.kaartstijl), stringResource(R.string.kaartstijl_uitleg), KaartStijl.entries.map { stringResource(it.label) }, Instellingen.kaartStijl.ordinal) { Instellingen.kaartStijl = KaartStijl.entries[it] } }
         schakel(R.string.kaart_heat, R.string.kaart_heat_uitleg, uitAan, Instellingen.kaartHeat) { Instellingen.kaartHeat = it }
         schakel(R.string.kaart_kraje, R.string.kaart_kraje_uitleg, uitAan, Instellingen.kaartKraje) { Instellingen.kaartKraje = it }
+        // dokładniejsze nazwy miejsc (usługa lokalizacji Androida): małe wsie zamiast najbliższej większej miejscowości
+        if (DokladneMiejsca.dostepne) schakel(R.string.dokladne_miejsca, R.string.dokladne_miejsca_uitleg, uitAan, Instellingen.dokladneMiejsca) { Instellingen.dokladneMiejsca = it }
 
         groep(R.string.groep_uiterlijk)
         schakel(R.string.tryb_senior, R.string.tryb_senior_uitleg, uitAan, Instellingen.trybSenior) { Instellingen.trybSenior = it }
