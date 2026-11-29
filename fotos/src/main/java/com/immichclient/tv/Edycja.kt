@@ -96,6 +96,25 @@ object Edycja {
     }
 }
 
+/**
+ * Menu w kółko: ▼ na ostatniej pozycji → pierwsza ([pierwszy]), ▲ na pierwszej → ostatnia (tyle kroków w dół, ile się
+ * da). Zwykły ruch zostaje zwykłym ruchem; zwraca true, gdy klawisz obsłużony.
+ */
+fun menuWKolko(e: androidx.compose.ui.input.key.KeyEvent, fm: androidx.compose.ui.focus.FocusManager, pierwszy: FocusRequester): Boolean {
+    if (e.type != KeyEventType.KeyDown) return false
+    return when (e.key.nativeKeyCode) {
+        KeyEvent.KEYCODE_DPAD_DOWN -> { if (!fm.moveFocus(androidx.compose.ui.focus.FocusDirection.Down)) runCatching { pierwszy.requestFocus() }; true }
+        KeyEvent.KEYCODE_DPAD_UP -> {
+            if (!fm.moveFocus(androidx.compose.ui.focus.FocusDirection.Up)) {
+                var n = 0
+                while (n < 80 && fm.moveFocus(androidx.compose.ui.focus.FocusDirection.Down)) n++
+            }
+            true
+        }
+        else -> false
+    }
+}
+
 /** Pełnoekranowa warstwa z tytułem i przyciskami jeden pod drugim (menu osoby, potwierdzenia). */
 @Composable
 fun MenuWarstwa(tytul: String, podtytul: String?, sluit: () -> Unit, tresc: @Composable (pierwszy: Modifier) -> Unit) {
@@ -105,8 +124,11 @@ fun MenuWarstwa(tytul: String, podtytul: String?, sluit: () -> Unit, tresc: @Com
     // kilka prób: pod spodem bywa ekran, który właśnie oddaje fokus (np. lista twarzy w przeglądarce)
     LaunchedEffect(Unit) { delay(40); repeat(8) { if (runCatching { fr.requestFocus() }.isSuccess) return@LaunchedEffect; delay(40) } }
     Box(Modifier.fillMaxSize().background(Color(0xF20A0A0A)).focusVangen().padding(horizontal = 64.dp, vertical = 40.dp)) {
-        // przewijane: długie menu (np. podręczne z edycją) nie ucieka poza ekran
-        Column(Modifier.widthIn(max = 620.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // przewijane: długie menu (np. podręczne z edycją) nie ucieka poza ekran; w kółko: ▼ z ostatniej pozycji na
+        // pierwszą, ▲ z pierwszej na ostatnią
+        val fm = androidx.compose.ui.platform.LocalFocusManager.current
+        Column(Modifier.widthIn(max = 620.dp).onPreviewKeyEvent { e -> menuWKolko(e, fm, fr) }
+            .verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(tytul, style = MaterialTheme.typography.displaySmall)
             podtytul?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = Kleur.zacht) }
             Box(Modifier.height(8.dp))

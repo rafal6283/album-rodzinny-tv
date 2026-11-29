@@ -231,7 +231,7 @@ object Instellingen {
 }
 
 // Labels zijn string-resources (vertaald); de UI haalt ze op met stringResource(x.label).
-enum class KaartMaat(@StringRes val label: Int, val schaal: Float) { UIT(R.string.uit, 0f), KLEIN(R.string.klein, 0.62f), GROOT(R.string.groot, 1f) }
+enum class KaartMaat(@StringRes val label: Int, val schaal: Float) { UIT(R.string.uit, 0f), MINI(R.string.bardzo_maly, 0.42f), KLEIN(R.string.klein, 0.62f), GROOT(R.string.groot, 1f) }
 /** AUTO = oryginał, gdy telewizor ma HDR; ORYGINAL = zawsze oryginał; SERWER = zawsze wersja z Immich (lżejsza, SDR) */
 enum class KanalyKolejnosc(@StringRes val label: Int) { JAK_W_APLIKACJI(R.string.kanaly_kol_app), NAJNOWSZE(R.string.kanaly_kol_nowe), NAJSTARSZE(R.string.kanaly_kol_stare) }
 enum class WideoJakosc(@StringRes val label: Int) { AUTO(R.string.wideo_jakosc_auto), ORYGINAL(R.string.wideo_jakosc_oryginal), SERWER(R.string.wideo_jakosc_serwer) }
