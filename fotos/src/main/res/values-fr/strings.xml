@@ -943,7 +943,7 @@
     <string name="podobni_brak_zdjec">"Aucune photo des autres au même âge."</string>
     <string name="kadr_tytul">"Même endroit"</string>
     <string name="kadr_opis">"Deux photos du même endroit, à des années d\'écart"</string>
-    <string name="kadr_hint">"Avant et maintenant au même endroit · OK — paire suivante"</string>
+    <string name="kadr_hint">"Avant et maintenant au même endroit · OK — paire suivante · ◀ paire précédente"</string>
     <string name="kadr_brak">"Aucun lieu avec des photos d\'années différentes (les photos doivent avoir une position GPS)."</string>
     <string name="rok_osoby_tytul">"%1$s en %2$d"</string>
     <string name="rok_osoby_przycisk">"Son année"</string>

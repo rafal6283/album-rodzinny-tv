@@ -936,7 +936,7 @@
     <string name="podobni_brak_zdjec">"Geen foto\'s van de anderen op dezelfde leeftijd gevonden."</string>
     <string name="kadr_tytul">"Zelfde plek"</string>
     <string name="kadr_opis">"Twee foto\'s van dezelfde plek, jaren uit elkaar"</string>
-    <string name="kadr_hint">"Toen en nu op dezelfde plek · OK — volgend paar"</string>
+    <string name="kadr_hint">"Toen en nu op dezelfde plek · OK — volgend paar · ◀ vorig paar"</string>
     <string name="kadr_brak">"Geen plekken met foto\'s uit verschillende jaren gevonden (foto\'s hebben een GPS-locatie nodig)."</string>
     <string name="rok_osoby_tytul">"%1$s in %2$d"</string>
     <string name="rok_osoby_przycisk">"Jaar van persoon"</string>
