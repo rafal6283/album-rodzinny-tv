@@ -216,15 +216,18 @@ class TurniejStaat(private val scope: CoroutineScope) {
 fun TurniejScherm(staat: TurniejStaat, nav: Nav) {
     val fr = remember { FocusRequester() }
     val prawy = remember { FocusRequester() }
-    LaunchedEffect(staat.para, staat.zwyciezca, staat.rok) { delay(80); runCatching { fr.requestFocus() } }
+    val kotwica = remember { FocusRequester() }
+    LaunchedEffect(staat.para, staat.zwyciezca, staat.rok, staat.ladowanie) { delay(60); fr.przenies() }
     Column(Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // fokus czeka tu przy zmianie widoku (rok → pary → zwycięzca), zamiast uciekać do bocznego menu
+        KotwicaFokusu(kotwica)
         Text(stringResource(R.string.turniej_tytul) + (staat.rok?.let { " $it" } ?: ""), style = MaterialTheme.typography.headlineMedium)
         val p = staat.para; val z = staat.zwyciezca
         when {
             staat.rok == null -> {
                 Text(stringResource(R.string.turniej_wybierz_rok), style = MaterialTheme.typography.bodyLarge, color = Kleur.zacht)
                 LazyVerticalGrid(GridCells.Fixed(8), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(staat.lata, key = { it }) { r -> Knop("$r", null, if (r == staat.lata.firstOrNull()) Modifier.focusRequester(fr) else Modifier) { staat.wybierzRok(r) } }
+                    items(staat.lata, key = { it }) { r -> Knop("$r", null, if (r == staat.lata.firstOrNull()) Modifier.focusRequester(fr) else Modifier) { runCatching { kotwica.requestFocus() }; staat.wybierzRok(r) } }
                 }
             }
             staat.ladowanie -> Laadpil(true)
@@ -235,7 +238,7 @@ fun TurniejScherm(staat: TurniejStaat, nav: Nav) {
                     Column(Modifier.width(320.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(z.datum.toLocalDate().format(Formaat.dagJaar) + (z.stad?.let { " · $it" } ?: ""), color = Kleur.zacht)
                         if (!Instellingen.bezEdycji) Knop(stringResource(R.string.turniej_nagrodz), null, Modifier.width(320.dp).focusRequester(fr)) { staat.nagrodz() }
-                        Knop(stringResource(R.string.turniej_inny_rok), null, if (Instellingen.bezEdycji) Modifier.width(320.dp).focusRequester(fr) else Modifier.width(320.dp)) { staat.odNowa() }
+                        Knop(stringResource(R.string.turniej_inny_rok), null, if (Instellingen.bezEdycji) Modifier.width(320.dp).focusRequester(fr) else Modifier.width(320.dp)) { runCatching { kotwica.requestFocus() }; staat.odNowa() }
                     }
                 }
             }
@@ -243,7 +246,7 @@ fun TurniejScherm(staat: TurniejStaat, nav: Nav) {
                 Text(staat.etap + "  ·  " + stringResource(R.string.turniej_ktore), style = MaterialTheme.typography.titleMedium, color = Kleur.primair)
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     listOf(p.first to true, p.second to false).forEach { (a, lewe) ->
-                        Card(onClick = { staat.wybierz(lewe) }, modifier = (if (lewe) Modifier.focusRequester(fr) else Modifier.focusRequester(prawy)).weight(1f).height(400.dp),
+                        Card(onClick = { runCatching { kotwica.requestFocus() }; staat.wybierz(lewe) }, modifier = (if (lewe) Modifier.focusRequester(fr) else Modifier.focusRequester(prawy)).weight(1f).height(400.dp),
                             shape = CardDefaults.shape(RoundedCornerShape(16.dp)), scale = CardDefaults.scale(focusedScale = 1.03f),
                             border = CardDefaults.border(focusedBorder = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(4.dp, Color(0xFFF5B83D)), shape = RoundedCornerShape(16.dp)))) {
                             AsyncImage(preview(a.id), null, Modifier.fillMaxSize().background(Kleur.vlak), contentScale = ContentScale.Fit)
