@@ -936,7 +936,7 @@
     <string name="podobni_brak_zdjec">"Keine Fotos der anderen im gleichen Alter gefunden."</string>
     <string name="kadr_tytul">"Gleicher Ort"</string>
     <string name="kadr_opis">"Zwei Fotos vom selben Ort, Jahre auseinander"</string>
-    <string name="kadr_hint">"Damals und heute am selben Ort · OK — nächstes Paar"</string>
+    <string name="kadr_hint">"Damals und heute am selben Ort · OK — nächstes Paar · ◀ vorheriges Paar"</string>
     <string name="kadr_brak">"Keine Orte mit Fotos aus verschiedenen Jahren gefunden (Fotos brauchen einen GPS-Standort)."</string>
     <string name="rok_osoby_tytul">"%1$s im Jahr %2$d"</string>
     <string name="rok_osoby_przycisk">"Jahr der Person"</string>

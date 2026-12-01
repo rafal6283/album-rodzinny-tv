@@ -72,10 +72,12 @@ class Gracze {
 
 /** Wybór liczby graczy, tablica wyników i ekran końcowy — wspólne dla gier. */
 @Composable
-private fun Gra(tytul: String, opis: String, g: Gracze, nowaGra: () -> Unit, runda: @Composable () -> Unit) {
+private fun Gra(tytul: String, opis: String, g: Gracze, kotwica: FocusRequester, nowaGra: () -> Unit, runda: @Composable () -> Unit) {
     val fr = remember { FocusRequester() }
-    LaunchedEffect(g.ilu, g.koniec) { if (g.ilu == 0 || g.koniec) { delay(60); runCatching { fr.requestFocus() } } }
+    LaunchedEffect(g.ilu, g.koniec) { if (g.ilu == 0 || g.koniec) { delay(60); fr.przenies() } }
     Column(Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // fokus czeka tu, gdy znikają przyciski (Dalej, liczba graczy, koniec gry) — inaczej uciekał do bocznego menu
+        KotwicaFokusu(kotwica)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(tytul, style = MaterialTheme.typography.headlineMedium)
@@ -97,7 +99,7 @@ private fun Gra(tytul: String, opis: String, g: Gracze, nowaGra: () -> Unit, run
             g.ilu == 0 -> {
                 Text(stringResource(R.string.gra_ilu_graczy), style = MaterialTheme.typography.titleLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    (1..4).forEach { n -> Knop("$n", null, (if (n == 1) Modifier.focusRequester(fr) else Modifier).width(120.dp)) { g.start(n); nowaGra() } }
+                    (1..4).forEach { n -> Knop("$n", null, (if (n == 1) Modifier.focusRequester(fr) else Modifier).width(120.dp)) { runCatching { kotwica.requestFocus() }; g.start(n); nowaGra() } }
                 }
                 Text(stringResource(R.string.gra_zasady), style = MaterialTheme.typography.bodyMedium, color = Kleur.zacht)
             }
@@ -107,8 +109,8 @@ private fun Gra(tytul: String, opis: String, g: Gracze, nowaGra: () -> Unit, run
                 Text(if (g.ilu == 1) stringResource(R.string.gra_wynik_sam, naj, g.rund * 100) else stringResource(R.string.gra_wygral, zwyc.joinToString(", "), naj),
                     style = MaterialTheme.typography.headlineSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Knop(stringResource(R.string.gra_jeszcze), null, Modifier.width(240.dp).focusRequester(fr)) { g.start(g.ilu); nowaGra() }
-                    Knop(stringResource(R.string.gra_inni), null, Modifier.width(240.dp)) { g.reset() }
+                    Knop(stringResource(R.string.gra_jeszcze), null, Modifier.width(240.dp).focusRequester(fr)) { runCatching { kotwica.requestFocus() }; g.start(g.ilu); nowaGra() }
+                    Knop(stringResource(R.string.gra_inni), null, Modifier.width(240.dp)) { runCatching { kotwica.requestFocus() }; g.reset() }
                 }
             }
             else -> {
@@ -186,11 +188,12 @@ class GdzieToStaat(private val scope: CoroutineScope) {
 fun GdzieToScherm(staat: GdzieToStaat, nav: Nav) {
     val pierwszy = remember { FocusRequester() }
     val dalej = remember { FocusRequester() }
+    val kotwica = remember { FocusRequester() }
     LaunchedEffect(staat.pytanie, staat.wybor) {
         delay(60)
-        runCatching { if (staat.wybor == null) pierwszy.requestFocus() else dalej.requestFocus() }
+        if (staat.wybor == null) pierwszy.przenies() else dalej.przenies()
     }
-    Gra(stringResource(R.string.gdzie_tytul), stringResource(R.string.gdzie_opis), staat.g, nowaGra = { staat.nowe() }) {
+    Gra(stringResource(R.string.gdzie_tytul), stringResource(R.string.gdzie_opis), staat.g, kotwica, nowaGra = { staat.nowe() }) {
         staat.blad?.let { Text(it, color = Kleur.zacht); return@Gra }
         val p = staat.pytanie ?: run { Laadpil(true); return@Gra }
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -206,7 +209,7 @@ fun GdzieToScherm(staat: GdzieToStaat, nav: Nav) {
                     Text(if (w.nazwa == p.dobre.nazwa) stringResource(R.string.gdzie_dobrze, pkt)
                         else stringResource(R.string.gdzie_pomylka, GdzieToStaat.km(w, p.dobre).roundToInt(), p.dobre.nazwa, pkt),
                         style = MaterialTheme.typography.titleMedium, color = if (w.nazwa == p.dobre.nazwa) Color(0xFF86EFAC) else Color(0xFFFCD34D))
-                    Knop(stringResource(R.string.gra_dalej), null, Modifier.width(340.dp).focusRequester(dalej)) { staat.dalej() }
+                    Knop(stringResource(R.string.gra_dalej), null, Modifier.width(340.dp).focusRequester(dalej)) { runCatching { kotwica.requestFocus() }; staat.dalej() }
                 }
             }
         }
@@ -265,8 +268,9 @@ class ZgadnijRokStaat(private val scope: CoroutineScope) {
 fun ZgadnijRokScherm(staat: ZgadnijRokStaat, nav: Nav) {
     val suwak = remember { FocusRequester() }
     val dalej = remember { FocusRequester() }
-    LaunchedEffect(staat.zdjecie, staat.odkryte) { delay(60); runCatching { if (staat.odkryte) dalej.requestFocus() else suwak.requestFocus() } }
-    Gra(stringResource(R.string.rok_gra_tytul), stringResource(R.string.rok_gra_opis), staat.g, nowaGra = { staat.nowe() }) {
+    val kotwica = remember { FocusRequester() }
+    LaunchedEffect(staat.zdjecie, staat.odkryte) { delay(60); if (staat.odkryte) dalej.przenies() else suwak.przenies() }
+    Gra(stringResource(R.string.rok_gra_tytul), stringResource(R.string.rok_gra_opis), staat.g, kotwica, nowaGra = { staat.nowe() }) {
         staat.blad?.let { Text(it, color = Kleur.zacht); return@Gra }
         val a = staat.zdjecie ?: run { Laadpil(true); return@Gra }
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -309,7 +313,7 @@ fun ZgadnijRokScherm(staat: ZgadnijRokStaat, nav: Nav) {
                     val pkt = ZgadnijRokStaat.punkty(staat.typ, rok)
                     Text(stringResource(R.string.rok_gra_wynik, a.datum.toLocalDate().format(Formaat.dagJaar), abs(staat.typ - rok), pkt), style = MaterialTheme.typography.titleMedium,
                         color = if (pkt >= 70) Color(0xFF86EFAC) else Color(0xFFFCD34D))
-                    Knop(stringResource(R.string.gra_dalej), null, Modifier.width(360.dp).focusRequester(dalej)) { staat.dalej() }
+                    Knop(stringResource(R.string.gra_dalej), null, Modifier.width(360.dp).focusRequester(dalej)) { runCatching { kotwica.requestFocus() }; staat.dalej() }
                 }
             }
         }

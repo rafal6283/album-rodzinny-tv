@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -398,3 +399,17 @@ fun Modifier.toetsScroll(scroll: androidx.compose.foundation.ScrollState): Modif
 
 /** Donker verloop onder tekst op een foto. */
 val onderVerloop = Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color.Transparent, 1f to Color(0xD9000000))
+
+/**
+ * Kotwica fokusu: niewidoczny element ekranu, na który przenosimy fokus tuż przed zniknięciem przycisku (np. „Dalej”
+ * w grach). Bez niej fokus nie miał gdzie zostać i uciekał do bocznego menu, zanim pojawiły się nowe przyciski.
+ */
+@Composable
+fun KotwicaFokusu(fr: androidx.compose.ui.focus.FocusRequester) {
+    androidx.compose.foundation.layout.Box(Modifier.size(1.dp).focusRequester(fr).focusable())
+}
+
+/** Przenieś fokus, ponawiając przez chwilę (element docelowy mógł się jeszcze nie pojawić). */
+suspend fun androidx.compose.ui.focus.FocusRequester.przenies() {
+    repeat(15) { if (runCatching { requestFocus() }.isSuccess) return; kotlinx.coroutines.delay(40) }
+}

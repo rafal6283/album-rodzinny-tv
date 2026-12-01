@@ -221,8 +221,11 @@ fun QuizScherm(staat: QuizStaat, nav: Nav) {
     val pierwszy = remember { FocusRequester() }
     val lista = staat.pytania
     val p = lista?.getOrNull(staat.nr)
-    LaunchedEffect(staat.nr, lista, staat.wybrana) { delay(80); runCatching { pierwszy.requestFocus() } }
+    val kotwica = remember { FocusRequester() }
+    LaunchedEffect(staat.nr, lista, staat.wybrana) { delay(60); pierwszy.przenies() }
     Box(Modifier.fillMaxSize().padding(start = 24.dp, end = 32.dp, top = 20.dp, bottom = 24.dp)) {
+        // fokus czeka tu, gdy znika „Dalej” / pytanie (inaczej uciekał do bocznego menu)
+        KotwicaFokusu(kotwica)
         when {
             lista == null -> Column {
                 SchermKop(stringResource(R.string.quiz_tytul), stringResource(R.string.laden), etykieta = stringResource(R.string.sectie_zabawa))
@@ -235,7 +238,7 @@ fun QuizScherm(staat: QuizStaat, nav: Nav) {
                 Text(stringResource(when { staat.punkty >= 9 -> R.string.quiz_brawo; staat.punkty >= 6 -> R.string.quiz_dobrze; else -> R.string.quiz_jeszcze }),
                     style = MaterialTheme.typography.headlineSmall, color = Kleur.zacht, modifier = Modifier.padding(vertical = 16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Knop(stringResource(R.string.quiz_jeszcze_raz), null, Modifier.width(240.dp).focusRequester(pierwszy)) { staat.nowa() }
+                    Knop(stringResource(R.string.quiz_jeszcze_raz), null, Modifier.width(240.dp).focusRequester(pierwszy)) { runCatching { kotwica.requestFocus() }; staat.nowa() }
                     Knop(stringResource(R.string.quiz_pokaz), null, Modifier.width(240.dp)) {
                         nav.bekijk(LijstBron(lista.map { it.zdjecie }), 0, stringResource0Quiz(), true, null)
                     }
@@ -253,13 +256,13 @@ fun QuizScherm(staat: QuizStaat, nav: Nav) {
                         val w = staat.wybrana
                         val znak = when { w == null -> ""; i == p.dobra -> "✓  "; i == w -> "✗  "; else -> "" }
                         Knop(znak + o, null, (if (i == 0 && w == null) Modifier.focusRequester(pierwszy) else Modifier).fillMaxWidth()) {
-                            if (w == null) staat.odpowiedz(i) else staat.dalej()
+                            if (w == null) staat.odpowiedz(i) else { runCatching { kotwica.requestFocus() }; staat.dalej() }
                         }
                     }
                     staat.wybrana?.let { w ->
                         Text(stringResource(if (w == p.dobra) R.string.quiz_dobra else R.string.quiz_zla, p.odpowiedzi[p.dobra]),
                             style = MaterialTheme.typography.titleLarge, color = if (w == p.dobra) Color(0xFF86EFAC) else Color(0xFFFCA5A5), modifier = Modifier.padding(top = 6.dp))
-                        Knop(stringResource(R.string.quiz_dalej), null, Modifier.fillMaxWidth().focusRequester(pierwszy)) { staat.dalej() }
+                        Knop(stringResource(R.string.quiz_dalej), null, Modifier.fillMaxWidth().focusRequester(pierwszy)) { runCatching { kotwica.requestFocus() }; staat.dalej() }
                     }
                 }
             }

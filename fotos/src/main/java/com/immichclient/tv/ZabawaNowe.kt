@@ -179,6 +179,9 @@ class ParaKadru(val stare: Asset, val nowe: Asset, val miejsce: String?)
 class KadrStaat(private val scope: CoroutineScope) {
     var para by mutableStateOf<ParaKadru?>(null)
         private set
+    /** obejrzane pary (◀ wraca do poprzednich, OK/▶ najpierw przez nie, potem nowe) */
+    private val historia = ArrayList<ParaKadru>()
+    private var poz = -1
     var laduje by mutableStateOf(true)
         private set
     var brak by mutableStateOf(false)
@@ -224,11 +227,20 @@ class KadrStaat(private val scope: CoroutineScope) {
         return null
     }
 
+    /** ◀: poprzednia para z historii */
+    fun wstecz() {
+        if (poz <= 0) return
+        poz--; para = historia[poz]
+    }
+
     fun dalej() {
+        // po cofnięciu: najpierw kolejne już obejrzane pary
+        if (poz < historia.lastIndex) { poz++; para = historia[poz]; return }
         laduje = true
         scope.launch {
             val p = (nastepnaPara ?: scope.async { szukaj() }).await()
             nastepnaPara = null
+            if (p != null) { historia += p; poz = historia.lastIndex }
             para = p ?: para
             brak = p == null && para == null
             laduje = false
@@ -247,7 +259,8 @@ fun KadrScherm(staat: KadrStaat) {
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (e.key.nativeKeyCode) {
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_RIGHT -> { if (!staat.laduje) staat.dalej(); true }
-                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> true
+                KeyEvent.KEYCODE_DPAD_LEFT -> { staat.wstecz(); true }
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> true
                 else -> false
             }
         }.padding(horizontal = 40.dp, vertical = 26.dp),
