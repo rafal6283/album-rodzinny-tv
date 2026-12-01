@@ -1439,4 +1439,117 @@
     <string name="bardzo_maly">"Bardzo mała"</string>
     <string name="dokladne_miejsca">"Dokładniejsze nazwy miejsc"</string>
     <string name="dokladne_miejsca_uitleg">"Małe wsie (np. Dyzin, Jatne) zamiast najbliższej większej miejscowości z listy Immich. Nazwy ustala usługa lokalizacji Androida (Google) — trafiają tam przybliżone współrzędne zdjęć; wynik zapamiętany na telewizorze. W Immich nic się nie zmienia."</string>
+    <!-- Gry rodzinne (2.9-ar47) -->
+    <string name="gry_dobrze">"Dobrze! +%1$d pkt"</string>
+    <string name="gry_zle">"Niestety. Dobra odpowiedź: %1$s"</string>
+    <string name="gry_pkt">"%1$d pkt"</string>
+    <string name="gry_za_malo_osob">"Za mało opisanych osób (potrzeba co najmniej 4)"</string>
+    <string name="ktoto_tytul">"Kto to?"</string>
+    <string name="ktoto_opis">"Twarz z rozmytego zdjęcia z każdą chwilą coraz wyraźniejsza. Kto to? Im szybciej, tym więcej punktów."</string>
+    <string name="ktoto_punkty">"Teraz za odpowiedź: %1$d pkt"</string>
+    <string name="cojest_tytul">"Co jest na zdjęciu?"</string>
+    <string name="cojest_opis">"Mocno powiększony fragment zdjęcia powoli się oddala. Gdzie to było? Im szybciej, tym więcej punktów."</string>
+    <string name="ilelat_tytul">"Ile miał(a) lat?"</string>
+    <string name="ilelat_opis">"Zgadnij wiek osoby na zdjęciu. Im bliżej, tym więcej punktów."</string>
+    <string name="ilelat_brak">"Ustaw daty urodzenia osobom w sekcji Ludzie, żeby zagrać."</string>
+    <string name="ilelat_pytanie">"Ile lat ma tu %1$s?"</string>
+    <string name="ilelat_klawisze">"◀ ▶ o rok · ▲ ▼ o 5 lat · cyfry z pilota · OK = sprawdź"</string>
+    <string name="ilelat_wynik">"Miał(a) %1$d lat · +%2$d pkt"</string>
+    <string name="kolejnosc_tytul">"Kolejność"</string>
+    <string name="kolejnosc_opis">"Ułóż 4 zdjęcia od najstarszego do najnowszego. 25 pkt za każde na dobrym miejscu."</string>
+    <string name="kolejnosc_za_malo">"Za mało zdjęć z różnych lat."</string>
+    <string name="kolejnosc_podpowiedz">"Wybierz zdjęcie nr %1$d (od najstarszego)"</string>
+    <string name="kolejnosc_cofnij">"Cofnij"</string>
+    <string name="starsze_tytul">"Które starsze?"</string>
+    <string name="starsze_opis">"Dwa zdjęcia z tego samego miejsca z różnych lat. Które jest starsze? Liczy się czas!"</string>
+    <string name="starsze_ktore">"Które zdjęcie jest starsze?"</string>
+    <string name="starsze_zle">"Niestety, to drugie było starsze."</string>
+    <string name="prawda_tytul">"Prawda czy fałsz"</string>
+    <string name="prawda_opis">"Zdanie o zdjęciu: prawda czy fałsz? Miejsce, rok albo wiek osoby."</string>
+    <string name="prawda_tak">"Prawda"</string>
+    <string name="prawda_nie">"Fałsz"</string>
+    <string name="prawda_miasto">"To zdjęcie zrobiono w miejscowości %1$s."</string>
+    <string name="prawda_naprawde_miasto">"Naprawdę: %1$s"</string>
+    <string name="prawda_wiek">"%1$s ma tu %2$d lat."</string>
+    <string name="prawda_naprawde_wiek">"Naprawdę: %1$s – %2$d lat"</string>
+    <string name="prawda_rok">"To zdjęcie zrobiono w %1$d roku."</string>
+    <string name="prawda_naprawde_rok">"Naprawdę: %1$d"</string>
+    <string name="memory_tytul">"Memory"</string>
+    <string name="memory_opis">"Odkrywaj po dwie karty i szukaj par rodzinnych zdjęć. Trafiona para = punkt i kolejny ruch."</string>
+    <string name="memory_poziom">"Wybierz poziom"</string>
+    <string name="memory_latwy">"Łatwy"</string>
+    <string name="memory_sredni">"Średni"</string>
+    <string name="memory_trudny">"Trudny"</string>
+    <string name="memory_par">"%1$d par"</string>
+    <string name="memory_ruchy">"Ruchy"</string>
+    <string name="memory_koniec_sam">"Brawo! Wszystkie pary w %1$d ruchach"</string>
+    <string name="memory_zmien">"Zmień poziom"</string>
+    <string name="puzzle_tytul">"Puzzle"</string>
+    <string name="puzzle_opis">"Przesuwanka ze zdjęcia: strzałkami wsuwaj kafelki w puste miejsce, aż ułożysz obrazek."</string>
+    <string name="puzzle_3">"3 × 3 (łatwe)"</string>
+    <string name="puzzle_4">"4 × 4 (średnie)"</string>
+    <string name="puzzle_5">"5 × 5 (trudne)"</string>
+    <string name="puzzle_ruchy">"Ruchy: %1$d"</string>
+    <string name="puzzle_podglad">"Podgląd"</string>
+    <string name="puzzle_brawo">"Ułożone w %1$d ruchach!"</string>
+    <string name="puzzle_nastepne">"Następne zdjęcie"</string>
+    <string name="puzzle_inne">"Inne zdjęcie"</string>
+    <string name="puzzle_rozmiar">"Zmień rozmiar"</string>
+    <string name="kalambury_tytul">"Kalambury ze zdjęć"</string>
+    <string name="kalambury_opis">"Jedna osoba patrzy na zdjęcie, potem je chowa i pokazuje je bez słów. Reszta zgaduje w 60 sekund."</string>
+    <string name="kalambury_wynik">"Odgadnięte: %1$d z %2$d"</string>
+    <string name="kalambury_runda">"Runda %1$d"</string>
+    <string name="kalambury_oddaj">"Pilot do prezentera – reszta nie patrzy na ekran!"</string>
+    <string name="kalambury_zasady">"Prezenter zapamiętuje zdjęcie, chowa je i pokazuje gestami (bez słów!), co na nim jest: kto, gdzie, co się działo."</string>
+    <string name="kalambury_pokaz">"Pokaż tajne zdjęcie"</string>
+    <string name="kalambury_zapamietaj">"Zapamiętaj, co jest na zdjęciu, i schowaj je."</string>
+    <string name="kalambury_ukryj">"Ukryj i start (60 s)"</string>
+    <string name="kalambury_inne">"Inne zdjęcie"</string>
+    <string name="kalambury_brawo">"Odgadnięte! 🎉"</string>
+    <string name="kalambury_czas_minal">"Czas minął"</string>
+    <string name="kalambury_nastepna">"Następna runda"</string>
+    <string name="kalambury_zgadujcie">"Zgadujcie!"</string>
+    <string name="kalambury_odgadniete">"Odgadnięte"</string>
+    <string name="kalambury_pas">"Pas"</string>
+    <string name="bingo_tytul">"Bingo wspomnień"</string>
+    <string name="bingo_opis">"Zeskanujcie kod telefonami – każdy dostanie kartę 4×4 z hasłami. Telewizor losuje hasła i pokazuje do nich zdjęcia z albumu. Pełna linia = BINGO!"</string>
+    <string name="bingo_imie">"Twoje imię"</string>
+    <string name="bingo_przycisk">"BINGO!"</string>
+    <string name="bingo_zasady_tel">"Zaznaczaj hasła, które pokazał telewizor. Pełny wiersz, kolumna albo przekątna = BINGO!"</string>
+    <string name="bingo_wygral_tel">"Wygrywa:"</string>
+    <string name="bingo_jeszcze_nie">"Jeszcze nie – brakuje linii wylosowanych haseł"</string>
+    <string name="bingo_telefony">"Telefony w grze: %1$d"</string>
+    <string name="bingo_pauza">"Pauza"</string>
+    <string name="bingo_start">"Start losowania"</string>
+    <string name="bingo_nowa">"Nowa gra"</string>
+    <string name="bingo_wygral">"Wygrywa %1$s!"</string>
+    <string name="bingo_koniec_hasel">"Wylosowano wszystkie hasła"</string>
+    <string name="bingo_czekam">"Naciśnij Start, gdy wszyscy mają karty"</string>
+    <string name="bingo_wylosowane">"Wylosowane:"</string>
+    <string-array name="bingo_hasla">
+        <item>"plaża"</item>
+        <item>"góry"</item>
+        <item>"tort"</item>
+        <item>"pies"</item>
+        <item>"kot"</item>
+        <item>"śnieg"</item>
+        <item>"choinka"</item>
+        <item>"rower"</item>
+        <item>"samochód"</item>
+        <item>"morze"</item>
+        <item>"las"</item>
+        <item>"kwiaty"</item>
+        <item>"basen"</item>
+        <item>"ognisko"</item>
+        <item>"łódka"</item>
+        <item>"zamek"</item>
+        <item>"jezioro"</item>
+        <item>"piknik"</item>
+        <item>"wesele"</item>
+        <item>"niemowlę"</item>
+        <item>"balony"</item>
+        <item>"lody"</item>
+        <item>"namiot"</item>
+        <item>"zachód słońca"</item>
+    </string-array>
 </resources>

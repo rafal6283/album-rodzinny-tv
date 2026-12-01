@@ -160,6 +160,16 @@ sealed class Scherm {
     class Ogladamy(scope: CoroutineScope) : Scherm() { val staat = OgladamyStaat(scope) }
     class Turniej(scope: CoroutineScope) : Scherm() { val staat = TurniejStaat(scope) }
     class ZgadnijRok(scope: CoroutineScope) : Scherm() { val staat = ZgadnijRokStaat(scope) }
+    class KtoTo(scope: CoroutineScope) : Scherm() { val staat = KtoToStaat(scope, Taal.ctx) }
+    class CoJest(scope: CoroutineScope) : Scherm() { val staat = CoJestStaat(scope) }
+    class IleLat(scope: CoroutineScope) : Scherm() { val staat = IleLatStaat(scope) }
+    class Kolejnosc(scope: CoroutineScope) : Scherm() { val staat = KolejnoscStaat(scope) }
+    class Memory(scope: CoroutineScope) : Scherm() { val staat = MemoryStaat(scope) }
+    class Starsze(scope: CoroutineScope) : Scherm() { val staat = StarszeStaat(scope) }
+    class Puzzle(scope: CoroutineScope) : Scherm() { val staat = PuzzleStaat(scope, Taal.ctx) }
+    class Kalambury(scope: CoroutineScope) : Scherm() { val staat = KalamburyStaat(scope) }
+    class Prawda(scope: CoroutineScope) : Scherm() { val staat = PrawdaStaat(scope) }
+    class BingoGra(scope: CoroutineScope) : Scherm() { val staat = BingoStaat(scope) }
     class Kosz(scope: CoroutineScope) : Scherm() { val res = Resultaten(scope).also { it.start { s -> Immich.kosz(s) } } }
     class Popraw(osobaId: String, imie: String, scope: CoroutineScope, val wyborGlownego: Boolean = false) : Scherm() { val staat = PoprawStaat(osobaId, imie, scope) }
     class Powroty(scope: CoroutineScope) : Scherm() { val staat = PowrotyStaat(scope) }
@@ -721,6 +731,16 @@ private fun FotosApp(finish: () -> Unit, herstart: () -> Unit, testIndex: Int = 
                         is Scherm.Ogladamy -> OgladamyScherm(scherm.staat)
                         is Scherm.Turniej -> TurniejScherm(scherm.staat, nav)
                         is Scherm.ZgadnijRok -> ZgadnijRokScherm(scherm.staat, nav)
+                        is Scherm.KtoTo -> KtoToScherm(scherm.staat)
+                        is Scherm.CoJest -> CoJestScherm(scherm.staat)
+                        is Scherm.IleLat -> IleLatScherm(scherm.staat)
+                        is Scherm.Kolejnosc -> KolejnoscScherm(scherm.staat)
+                        is Scherm.Memory -> MemoryScherm(scherm.staat)
+                        is Scherm.Starsze -> StarszeScherm(scherm.staat)
+                        is Scherm.Puzzle -> PuzzleScherm(scherm.staat)
+                        is Scherm.Kalambury -> KalamburyScherm(scherm.staat)
+                        is Scherm.Prawda -> PrawdaScherm(scherm.staat)
+                        is Scherm.BingoGra -> BingoScherm(scherm.staat)
                         is Scherm.Kosz -> KoszScherm(scherm, nav)
                         is Scherm.Powroty -> PowrotyScherm(scherm.staat, nav)
                         is Scherm.Kolory -> KoloryScherm(nav)

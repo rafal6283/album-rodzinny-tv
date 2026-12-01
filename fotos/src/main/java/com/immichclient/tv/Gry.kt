@@ -72,7 +72,7 @@ class Gracze {
 
 /** Wybór liczby graczy, tablica wyników i ekran końcowy — wspólne dla gier. */
 @Composable
-private fun Gra(tytul: String, opis: String, g: Gracze, kotwica: FocusRequester, nowaGra: () -> Unit, runda: @Composable () -> Unit) {
+internal fun Gra(tytul: String, opis: String, g: Gracze, kotwica: FocusRequester, nowaGra: () -> Unit, runda: @Composable () -> Unit) {
     val fr = remember { FocusRequester() }
     LaunchedEffect(g.ilu, g.koniec) { if (g.ilu == 0 || g.koniec) { delay(60); fr.przenies() } }
     Column(Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
