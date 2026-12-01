@@ -1389,4 +1389,117 @@
     <string name="bardzo_maly">"Heel klein"</string>
     <string name="dokladne_miejsca">"Nauwkeuriger plaatsnamen"</string>
     <string name="dokladne_miejsca_uitleg">"Kleine dorpen in plaats van de dichtstbijzijnde grotere plaats uit de lijst van Immich. Namen komen van de locatiedienst van Android (Google) — daar gaan bij benadering de coördinaten van foto’s heen; resultaten worden op de tv onthouden. In Immich verandert niets."</string>
+    <!-- Gry rodzinne (2.9-ar47) -->
+    <string name="gry_dobrze">"Goed! +%1$d ptn"</string>
+    <string name="gry_zle">"Helaas. Het antwoord was: %1$s"</string>
+    <string name="gry_pkt">"%1$d ptn"</string>
+    <string name="gry_za_malo_osob">"Te weinig benoemde personen (minstens 4 nodig)"</string>
+    <string name="ktoto_tytul">"Wie is dit?"</string>
+    <string name="ktoto_opis">"Een wazig gezicht wordt elke seconde scherper. Wie is het? Hoe sneller, hoe meer punten."</string>
+    <string name="ktoto_punkty">"Nu goed voor: %1$d ptn"</string>
+    <string name="cojest_tytul">"Wat staat erop?"</string>
+    <string name="cojest_opis">"Een ingezoomd stukje foto zoomt langzaam uit. Waar was het? Hoe sneller, hoe meer punten."</string>
+    <string name="ilelat_tytul">"Hoe oud?"</string>
+    <string name="ilelat_opis">"Raad de leeftijd van de persoon op de foto. Hoe dichterbij, hoe meer punten."</string>
+    <string name="ilelat_brak">"Stel geboortedata in bij Mensen om te spelen."</string>
+    <string name="ilelat_pytanie">"Hoe oud is %1$s hier?"</string>
+    <string name="ilelat_klawisze">"◀ ▶ per jaar · ▲ ▼ per 5 jaar · cijfers op de afstandsbediening · OK = controleren"</string>
+    <string name="ilelat_wynik">"Was %1$d jaar · +%2$d ptn"</string>
+    <string name="kolejnosc_tytul">"Volgorde"</string>
+    <string name="kolejnosc_opis">"Zet 4 foto\'s op volgorde van oud naar nieuw. 25 ptn voor elke foto op de juiste plek."</string>
+    <string name="kolejnosc_za_malo">"Te weinig foto\'s uit verschillende jaren."</string>
+    <string name="kolejnosc_podpowiedz">"Kies foto nr. %1$d (oudste eerst)"</string>
+    <string name="kolejnosc_cofnij">"Ongedaan maken"</string>
+    <string name="starsze_tytul">"Welke is ouder?"</string>
+    <string name="starsze_opis">"Twee foto\'s van dezelfde plek uit verschillende jaren. Welke is ouder? Snelheid telt!"</string>
+    <string name="starsze_ktore">"Welke foto is ouder?"</string>
+    <string name="starsze_zle">"Helaas, de andere was ouder."</string>
+    <string name="prawda_tytul">"Waar of niet waar"</string>
+    <string name="prawda_opis">"Een uitspraak over de foto: waar of niet? Plaats, jaar of iemands leeftijd."</string>
+    <string name="prawda_tak">"Waar"</string>
+    <string name="prawda_nie">"Niet waar"</string>
+    <string name="prawda_miasto">"Deze foto is gemaakt in %1$s."</string>
+    <string name="prawda_naprawde_miasto">"Echt: %1$s"</string>
+    <string name="prawda_wiek">"%1$s is hier %2$d jaar."</string>
+    <string name="prawda_naprawde_wiek">"Echt: %1$s – %2$d jaar"</string>
+    <string name="prawda_rok">"Deze foto is gemaakt in %1$d."</string>
+    <string name="prawda_naprawde_rok">"Echt: %1$d"</string>
+    <string name="memory_tytul">"Memory"</string>
+    <string name="memory_opis">"Draai telkens twee kaarten om en zoek paren familiefoto\'s. Een paar = een punt en nog een beurt."</string>
+    <string name="memory_poziom">"Kies een niveau"</string>
+    <string name="memory_latwy">"Makkelijk"</string>
+    <string name="memory_sredni">"Gemiddeld"</string>
+    <string name="memory_trudny">"Moeilijk"</string>
+    <string name="memory_par">"%1$d paren"</string>
+    <string name="memory_ruchy">"Zetten"</string>
+    <string name="memory_koniec_sam">"Goed zo! Alle paren in %1$d zetten"</string>
+    <string name="memory_zmien">"Ander niveau"</string>
+    <string name="puzzle_tytul">"Puzzel"</string>
+    <string name="puzzle_opis">"Een schuifpuzzel van een foto: schuif met de pijlen tegels naar het lege vak tot de foto klopt."</string>
+    <string name="puzzle_3">"3 × 3 (makkelijk)"</string>
+    <string name="puzzle_4">"4 × 4 (gemiddeld)"</string>
+    <string name="puzzle_5">"5 × 5 (moeilijk)"</string>
+    <string name="puzzle_ruchy">"Zetten: %1$d"</string>
+    <string name="puzzle_podglad">"Voorbeeld"</string>
+    <string name="puzzle_brawo">"Opgelost in %1$d zetten!"</string>
+    <string name="puzzle_nastepne">"Volgende foto"</string>
+    <string name="puzzle_inne">"Andere foto"</string>
+    <string name="puzzle_rozmiar">"Ander formaat"</string>
+    <string name="kalambury_tytul">"Fotoschaduwen"</string>
+    <string name="kalambury_opis">"Eén persoon bekijkt de foto, verbergt hem en beeldt hem uit zonder woorden. De rest raadt binnen 60 seconden."</string>
+    <string name="kalambury_wynik">"Geraden: %1$d van %2$d"</string>
+    <string name="kalambury_runda">"Ronde %1$d"</string>
+    <string name="kalambury_oddaj">"Geef de afstandsbediening aan de presentator – de rest kijkt weg!"</string>
+    <string name="kalambury_zasady">"De presentator onthoudt de foto, verbergt hem en beeldt (zonder woorden!) uit wat erop staat: wie, waar, wat er gebeurde."</string>
+    <string name="kalambury_pokaz">"Toon de geheime foto"</string>
+    <string name="kalambury_zapamietaj">"Onthoud wat er op de foto staat en verberg hem."</string>
+    <string name="kalambury_ukryj">"Verbergen en start (60 s)"</string>
+    <string name="kalambury_inne">"Andere foto"</string>
+    <string name="kalambury_brawo">"Geraden! 🎉"</string>
+    <string name="kalambury_czas_minal">"Tijd is om"</string>
+    <string name="kalambury_nastepna">"Volgende ronde"</string>
+    <string name="kalambury_zgadujcie">"Raden maar!"</string>
+    <string name="kalambury_odgadniete">"Geraden"</string>
+    <string name="kalambury_pas">"Pas"</string>
+    <string name="bingo_tytul">"Herinneringsbingo"</string>
+    <string name="bingo_opis">"Scan de code met je telefoon – iedereen krijgt een 4×4-kaart met woorden. De tv trekt woorden en toont bijpassende foto\'s. Volle rij = BINGO!"</string>
+    <string name="bingo_imie">"Je naam"</string>
+    <string name="bingo_przycisk">"BINGO!"</string>
+    <string name="bingo_zasady_tel">"Markeer de woorden die de tv heeft getoond. Volle rij, kolom of diagonaal = BINGO!"</string>
+    <string name="bingo_wygral_tel">"Winnaar:"</string>
+    <string name="bingo_jeszcze_nie">"Nog niet – geen rij getrokken woorden"</string>
+    <string name="bingo_telefony">"Telefoons in het spel: %1$d"</string>
+    <string name="bingo_pauza">"Pauze"</string>
+    <string name="bingo_start">"Start trekking"</string>
+    <string name="bingo_nowa">"Nieuw spel"</string>
+    <string name="bingo_wygral">"%1$s wint!"</string>
+    <string name="bingo_koniec_hasel">"Alle woorden zijn getrokken"</string>
+    <string name="bingo_czekam">"Druk op Start als iedereen een kaart heeft"</string>
+    <string name="bingo_wylosowane">"Getrokken:"</string>
+    <string-array name="bingo_hasla">
+        <item>"strand"</item>
+        <item>"bergen"</item>
+        <item>"taart"</item>
+        <item>"hond"</item>
+        <item>"kat"</item>
+        <item>"sneeuw"</item>
+        <item>"kerstboom"</item>
+        <item>"fiets"</item>
+        <item>"auto"</item>
+        <item>"zee"</item>
+        <item>"bos"</item>
+        <item>"bloemen"</item>
+        <item>"zwembad"</item>
+        <item>"kampvuur"</item>
+        <item>"boot"</item>
+        <item>"kasteel"</item>
+        <item>"meer"</item>
+        <item>"picknick"</item>
+        <item>"bruiloft"</item>
+        <item>"baby"</item>
+        <item>"ballonnen"</item>
+        <item>"ijsje"</item>
+        <item>"tent"</item>
+        <item>"zonsondergang"</item>
+    </string-array>
 </resources>

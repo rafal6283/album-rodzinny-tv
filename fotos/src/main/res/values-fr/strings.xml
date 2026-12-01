@@ -1396,4 +1396,117 @@
     <string name="bardzo_maly">"Très petite"</string>
     <string name="dokladne_miejsca">"Noms de lieux plus précis"</string>
     <string name="dokladne_miejsca_uitleg">"Petits villages au lieu de la ville plus grande la plus proche de la liste d’Immich. Les noms viennent du service de localisation d’Android (Google) — des coordonnées approximatives des photos y sont envoyées ; résultats mémorisés sur la TV. Rien ne change dans Immich."</string>
+    <!-- Gry rodzinne (2.9-ar47) -->
+    <string name="gry_dobrze">"Bravo ! +%1$d pts"</string>
+    <string name="gry_zle">"Dommage. La réponse était : %1$s"</string>
+    <string name="gry_pkt">"%1$d pts"</string>
+    <string name="gry_za_malo_osob">"Pas assez de personnes nommées (au moins 4)"</string>
+    <string name="ktoto_tytul">"Qui est-ce ?"</string>
+    <string name="ktoto_opis">"Un visage flou devient plus net de seconde en seconde. Qui est-ce ? Plus vite, plus de points."</string>
+    <string name="ktoto_punkty">"Réponse maintenant : %1$d pts"</string>
+    <string name="cojest_tytul">"Qu\'y a-t-il sur la photo ?"</string>
+    <string name="cojest_opis">"Un détail très agrandi se dézoome lentement. Où était-ce ? Plus vite, plus de points."</string>
+    <string name="ilelat_tytul">"Quel âge ?"</string>
+    <string name="ilelat_opis">"Devinez l\'âge de la personne sur la photo. Plus proche, plus de points."</string>
+    <string name="ilelat_brak">"Indiquez des dates de naissance dans Personnes pour jouer."</string>
+    <string name="ilelat_pytanie">"Quel âge a %1$s ici ?"</string>
+    <string name="ilelat_klawisze">"◀ ▶ d\'un an · ▲ ▼ de 5 ans · chiffres de la télécommande · OK = vérifier"</string>
+    <string name="ilelat_wynik">"Avait %1$d ans · +%2$d pts"</string>
+    <string name="kolejnosc_tytul">"Dans l\'ordre"</string>
+    <string name="kolejnosc_opis">"Classez 4 photos de la plus ancienne à la plus récente. 25 pts par photo bien placée."</string>
+    <string name="kolejnosc_za_malo">"Pas assez de photos d\'années différentes."</string>
+    <string name="kolejnosc_podpowiedz">"Choisissez la photo n° %1$d (la plus ancienne d\'abord)"</string>
+    <string name="kolejnosc_cofnij">"Annuler"</string>
+    <string name="starsze_tytul">"Laquelle est plus ancienne ?"</string>
+    <string name="starsze_opis">"Deux photos du même endroit à des années différentes. Laquelle est plus ancienne ? Le temps compte !"</string>
+    <string name="starsze_ktore">"Quelle photo est plus ancienne ?"</string>
+    <string name="starsze_zle">"Dommage, l\'autre était plus ancienne."</string>
+    <string name="prawda_tytul">"Vrai ou faux"</string>
+    <string name="prawda_opis">"Une affirmation sur la photo : vrai ou faux ? Lieu, année ou âge d\'une personne."</string>
+    <string name="prawda_tak">"Vrai"</string>
+    <string name="prawda_nie">"Faux"</string>
+    <string name="prawda_miasto">"Cette photo a été prise à %1$s."</string>
+    <string name="prawda_naprawde_miasto">"En fait : %1$s"</string>
+    <string name="prawda_wiek">"%1$s a ici %2$d ans."</string>
+    <string name="prawda_naprawde_wiek">"En fait : %1$s – %2$d ans"</string>
+    <string name="prawda_rok">"Cette photo a été prise en %1$d."</string>
+    <string name="prawda_naprawde_rok">"En fait : %1$d"</string>
+    <string name="memory_tytul">"Memory"</string>
+    <string name="memory_opis">"Retournez deux cartes à la fois et trouvez les paires de photos de famille. Une paire = un point et un tour de plus."</string>
+    <string name="memory_poziom">"Choisissez un niveau"</string>
+    <string name="memory_latwy">"Facile"</string>
+    <string name="memory_sredni">"Moyen"</string>
+    <string name="memory_trudny">"Difficile"</string>
+    <string name="memory_par">"%1$d paires"</string>
+    <string name="memory_ruchy">"Coups"</string>
+    <string name="memory_koniec_sam">"Bravo ! Toutes les paires en %1$d coups"</string>
+    <string name="memory_zmien">"Changer de niveau"</string>
+    <string name="puzzle_tytul">"Puzzle"</string>
+    <string name="puzzle_opis">"Un taquin à partir d\'une photo : faites glisser les pièces vers la case vide avec les flèches jusqu\'à reconstituer l\'image."</string>
+    <string name="puzzle_3">"3 × 3 (facile)"</string>
+    <string name="puzzle_4">"4 × 4 (moyen)"</string>
+    <string name="puzzle_5">"5 × 5 (difficile)"</string>
+    <string name="puzzle_ruchy">"Coups : %1$d"</string>
+    <string name="puzzle_podglad">"Aperçu"</string>
+    <string name="puzzle_brawo">"Résolu en %1$d coups !"</string>
+    <string name="puzzle_nastepne">"Photo suivante"</string>
+    <string name="puzzle_inne">"Autre photo"</string>
+    <string name="puzzle_rozmiar">"Changer de taille"</string>
+    <string name="kalambury_tytul">"Charades photo"</string>
+    <string name="kalambury_opis">"Une personne regarde la photo, la cache et la mime sans parler. Les autres devinent en 60 secondes."</string>
+    <string name="kalambury_wynik">"Devinées : %1$d sur %2$d"</string>
+    <string name="kalambury_runda">"Manche %1$d"</string>
+    <string name="kalambury_oddaj">"Donnez la télécommande au mime – les autres ne regardent pas !"</string>
+    <string name="kalambury_zasady">"Le mime mémorise la photo, la cache et montre par gestes (sans parler !) ce qu\'elle représente : qui, où, ce qui s\'est passé."</string>
+    <string name="kalambury_pokaz">"Afficher la photo secrète"</string>
+    <string name="kalambury_zapamietaj">"Mémorisez la photo, puis cachez-la."</string>
+    <string name="kalambury_ukryj">"Cacher et démarrer (60 s)"</string>
+    <string name="kalambury_inne">"Autre photo"</string>
+    <string name="kalambury_brawo">"Deviné ! 🎉"</string>
+    <string name="kalambury_czas_minal">"Temps écoulé"</string>
+    <string name="kalambury_nastepna">"Manche suivante"</string>
+    <string name="kalambury_zgadujcie">"Devinez !"</string>
+    <string name="kalambury_odgadniete">"Deviné"</string>
+    <string name="kalambury_pas">"Passer"</string>
+    <string name="bingo_tytul">"Bingo souvenirs"</string>
+    <string name="bingo_opis">"Scannez le code avec vos téléphones – chacun reçoit une carte 4×4 de mots. La télé tire des mots et montre des photos correspondantes. Ligne complète = BINGO !"</string>
+    <string name="bingo_imie">"Votre prénom"</string>
+    <string name="bingo_przycisk">"BINGO !"</string>
+    <string name="bingo_zasady_tel">"Cochez les mots affichés par la télé. Ligne, colonne ou diagonale complète = BINGO !"</string>
+    <string name="bingo_wygral_tel">"Gagnant :"</string>
+    <string name="bingo_jeszcze_nie">"Pas encore – aucune ligne de mots tirés"</string>
+    <string name="bingo_telefony">"Téléphones en jeu : %1$d"</string>
+    <string name="bingo_pauza">"Pause"</string>
+    <string name="bingo_start">"Lancer le tirage"</string>
+    <string name="bingo_nowa">"Nouvelle partie"</string>
+    <string name="bingo_wygral">"%1$s gagne !"</string>
+    <string name="bingo_koniec_hasel">"Tous les mots ont été tirés"</string>
+    <string name="bingo_czekam">"Appuyez sur Démarrer quand tout le monde a une carte"</string>
+    <string name="bingo_wylosowane">"Tirés :"</string>
+    <string-array name="bingo_hasla">
+        <item>"plage"</item>
+        <item>"montagnes"</item>
+        <item>"gâteau"</item>
+        <item>"chien"</item>
+        <item>"chat"</item>
+        <item>"neige"</item>
+        <item>"sapin de Noël"</item>
+        <item>"vélo"</item>
+        <item>"voiture"</item>
+        <item>"mer"</item>
+        <item>"forêt"</item>
+        <item>"fleurs"</item>
+        <item>"piscine"</item>
+        <item>"feu de camp"</item>
+        <item>"bateau"</item>
+        <item>"château"</item>
+        <item>"lac"</item>
+        <item>"pique-nique"</item>
+        <item>"mariage"</item>
+        <item>"bébé"</item>
+        <item>"ballons"</item>
+        <item>"glace"</item>
+        <item>"tente"</item>
+        <item>"coucher de soleil"</item>
+    </string-array>
 </resources>

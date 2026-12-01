@@ -18,6 +18,16 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.TheaterComedy
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Rule
+import androidx.compose.material.icons.filled.Compare
+import androidx.compose.material.icons.filled.FormatListNumbered
+import androidx.compose.material.icons.filled.Cake
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.ChildCare
 import androidx.compose.material.icons.filled.FamilyRestroom
@@ -76,6 +86,16 @@ fun ZabawaScherm(nav: Nav) {
         Pozycja("kolory", Icons.Filled.Palette, R.string.kolory_tytul, R.string.kolory_opis, Color(0xFF4A2A55)),
         Pozycja("gdzie", Icons.Filled.Public, R.string.gdzie_tytul, R.string.gdzie_opis, Color(0xFF1F4A50)),
         Pozycja("rok", Icons.Filled.HourglassBottom, R.string.rok_gra_tytul, R.string.rok_gra_opis, Color(0xFF50401F)),
+        Pozycja("ktoto", Icons.Filled.Face, R.string.ktoto_tytul, R.string.ktoto_opis, Color(0xFF4A2A4A)),
+        Pozycja("cojest", Icons.Filled.ZoomIn, R.string.cojest_tytul, R.string.cojest_opis, Color(0xFF1F3F55)),
+        Pozycja("ilelat", Icons.Filled.Cake, R.string.ilelat_tytul, R.string.ilelat_opis, Color(0xFF55301F)),
+        Pozycja("kolejnosc", Icons.Filled.FormatListNumbered, R.string.kolejnosc_tytul, R.string.kolejnosc_opis, Color(0xFF2F4A2A)),
+        Pozycja("starsze", Icons.Filled.Compare, R.string.starsze_tytul, R.string.starsze_opis, Color(0xFF3A3A1F)),
+        Pozycja("prawda", Icons.Filled.Rule, R.string.prawda_tytul, R.string.prawda_opis, Color(0xFF2A2A55)),
+        Pozycja("memory", Icons.Filled.GridView, R.string.memory_tytul, R.string.memory_opis, Color(0xFF552A3A)),
+        Pozycja("puzzle", Icons.Filled.Extension, R.string.puzzle_tytul, R.string.puzzle_opis, Color(0xFF1F4A3F)),
+        Pozycja("kalambury", Icons.Filled.TheaterComedy, R.string.kalambury_tytul, R.string.kalambury_opis, Color(0xFF4A3A1F)),
+        Pozycja("bingo", Icons.Filled.Casino, R.string.bingo_tytul, R.string.bingo_opis, Color(0xFF3F1F4A)),
         Pozycja("razem", Icons.Filled.Tv, R.string.razem_tytul, R.string.razem_opis, Color(0xFF4A2A3A)),
         Pozycja("turniej", Icons.Filled.EmojiEvents, R.string.turniej_tytul, R.string.turniej_opis, Color(0xFF5A4A1A)),
         Pozycja("pilot", Icons.Filled.PhoneAndroid, R.string.pilot_tytul, R.string.pilot_opis, Color(0xFF2A3550)),
@@ -98,6 +118,16 @@ fun ZabawaScherm(nav: Nav) {
                         "kadr" -> nav.open(Scherm.Kadr(nav.scope))
                         "gdzie" -> nav.open(Scherm.GdzieTo(nav.scope))
                         "rok" -> nav.open(Scherm.ZgadnijRok(nav.scope))
+                        "ktoto" -> nav.open(Scherm.KtoTo(nav.scope))
+                        "cojest" -> nav.open(Scherm.CoJest(nav.scope))
+                        "ilelat" -> nav.open(Scherm.IleLat(nav.scope))
+                        "kolejnosc" -> nav.open(Scherm.Kolejnosc(nav.scope))
+                        "starsze" -> nav.open(Scherm.Starsze(nav.scope))
+                        "prawda" -> nav.open(Scherm.Prawda(nav.scope))
+                        "memory" -> nav.open(Scherm.Memory(nav.scope))
+                        "puzzle" -> nav.open(Scherm.Puzzle(nav.scope))
+                        "kalambury" -> nav.open(Scherm.Kalambury(nav.scope))
+                        "bingo" -> nav.open(Scherm.BingoGra(nav.scope))
                         "pilot" -> Pilot.otworz()
                         "turniej" -> nav.open(Scherm.Turniej(nav.scope))
                         "razem" -> Podreczne.menu = Taal.s(R.string.razem_tytul) to buildList {
