@@ -4,13 +4,41 @@ import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.BaseDataSource
-import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceUtil
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 
-/** Pobiera cały (krótki) klip Live Photo, poprawia oznaczenie kolorów i podaje go odtwarzaczowi z pamięci. */
+/** Kilka ostatnich klipów Live Photo w pamięci (już z poprawionymi kolorami, jeśli trzeba). */
 @androidx.annotation.OptIn(UnstableApi::class)
-class LiveZrodlo(private val zrodlo: DataSource) : BaseDataSource(true) {
+object LiveSchowek {
+    private val klipy = LinkedHashMap<String, ByteArray>()
+    private val zamki = java.util.concurrent.ConcurrentHashMap<String, Any>()
+
+    fun pobierz(uri: Uri, popraw: Boolean): ByteArray {
+        val klucz = "$popraw $uri"
+        // jeden pobiera, pozostali czekają na ten sam klip
+        synchronized(zamki.getOrPut(klucz) { Any() }) {
+            synchronized(klipy) { klipy[klucz] }?.let { return it }
+            val zrodlo = OkHttpDataSource.Factory(Synology.polaczenia).createDataSource()
+            val dane = try {
+                zrodlo.open(DataSpec(uri))
+                DataSourceUtil.readToEnd(zrodlo)
+            } finally {
+                zrodlo.close()
+            }
+            if (popraw) LiveKolory.popraw(dane)
+            synchronized(klipy) {
+                klipy[klucz] = dane
+                while (klipy.size > 3) klipy.remove(klipy.keys.first())
+            }
+            return dane
+        }
+    }
+}
+
+/** Podaje odtwarzaczowi klip Live Photo z pamięci, więc sieć nie przerywa odtwarzania. */
+@androidx.annotation.OptIn(UnstableApi::class)
+class LiveZrodlo(private val popraw: Boolean) : BaseDataSource(true) {
     private var dane: ByteArray? = null
     private var uri: Uri? = null
     private var poz = 0
@@ -18,15 +46,8 @@ class LiveZrodlo(private val zrodlo: DataSource) : BaseDataSource(true) {
 
     override fun open(dataSpec: DataSpec): Long {
         transferInitializing(dataSpec)
-        if (dane == null || uri != dataSpec.uri) {
-            try {
-                zrodlo.open(dataSpec.buildUpon().setPosition(0).setLength(C.LENGTH_UNSET.toLong()).build())
-                dane = DataSourceUtil.readToEnd(zrodlo).also { LiveKolory.popraw(it) }
-            } finally {
-                zrodlo.close()
-            }
-            uri = dataSpec.uri
-        }
+        dane = LiveSchowek.pobierz(dataSpec.uri, popraw)
+        uri = dataSpec.uri
         poz = dataSpec.position.toInt()
         otwarte = true
         transferStarted(dataSpec)

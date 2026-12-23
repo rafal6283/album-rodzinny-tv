@@ -5,8 +5,12 @@ package com.immichclient.tv
  * Obraz nie jest przekodowywany. Niektóre boxy (np. Kinhank G1) restartują się na klipach Live Photo z P3.
  */
 object LiveKolory {
+    private const val C = 'c'.code.toByte()
+    private const val A = 'a'.code.toByte()
+    private const val H = 'h'.code.toByte()
+
     fun popraw(d: ByteArray) {
-        for (i in 4 until d.size - 12) when {
+        for (i in 4 until d.size - 12) if (d[i] == C || d[i] == A || d[i] == H) when {
             tag(d, i, "colr") && (tag(d, i + 4, "nclx") || tag(d, i + 4, "nclc")) ->
                 if (d[i + 8].toInt() == 0 && (d[i + 9].toInt() == 11 || d[i + 9].toInt() == 12)) d[i + 9] = 1
             tag(d, i, "avcC") -> runCatching {
