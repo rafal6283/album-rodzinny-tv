@@ -154,26 +154,29 @@ import kotlinx.coroutines.launch
  */
 @Volatile var videoZonderPlaceholder = false
 
-private val jestAmlogic: Boolean by lazy {
-    runCatching {
-        android.media.MediaCodecList(android.media.MediaCodecList.ALL_CODECS).codecInfos.any { it.name.contains("amlogic", ignoreCase = true) }
-    }.getOrDefault(false)
-}
-
-/** Jeśli urządzenie zrestartowało się w trakcie Live Photo, wyłącza autostart (do następnej wersji aplikacji). */
+/**
+ * Jeśli urządzenie zrestartowało się w trakcie Live Photo, na stałe włącza zmianę kolorów klipu (LiveKolory).
+ * Gdy mimo to zrestartuje się ponownie, wyłącza autostart (do następnej wersji aplikacji).
+ */
 private object LiveBezpiecznik {
     private fun prefs(c: Context) = c.getSharedPreferences("live_bezpiecznik", Context.MODE_PRIVATE)
     private fun boot(c: Context) = android.provider.Settings.Global.getInt(c.contentResolver, android.provider.Settings.Global.BOOT_COUNT, 0)
     private fun wersja(c: Context) = c.packageManager.getPackageInfo(c.packageName, 0).versionName.orEmpty()
-    // commit(), bo przy restarcie urządzenia apply() może nie zdążyć zapisać
-    fun start(c: Context) { prefs(c).edit().putInt("trwa", boot(c)).commit() }
-    fun koniec(c: Context) { prefs(c).edit().remove("trwa").apply() }
-    fun zablokowany(c: Context): Boolean {
+    private fun sprawdz(c: Context) {
         val p = prefs(c)
+        // „blokada” bez „bez_p3” to ślad restartu zapisany przez poprzednią wersję
+        if (!p.contains("bez_p3") && p.contains("blokada")) p.edit().putBoolean("bez_p3", true).remove("blokada").commit()
         val trwa = p.getInt("trwa", -1)
-        if (trwa != -1 && trwa != boot(c)) p.edit().remove("trwa").putString("blokada", wersja(c)).commit()
-        return p.getString("blokada", null) == wersja(c)
+        if (trwa == -1 || trwa == boot(c)) return
+        val e = p.edit().remove("trwa")
+        if (p.getBoolean("trwa_bez_p3", false)) e.putString("blokada", wersja(c))
+        e.putBoolean("bez_p3", true).commit()
     }
+    fun bezP3(c: Context): Boolean { sprawdz(c); return prefs(c).getBoolean("bez_p3", false) }
+    // commit(), bo przy restarcie urządzenia apply() może nie zdążyć zapisać
+    fun start(c: Context) { val p = bezP3(c); prefs(c).edit().putInt("trwa", boot(c)).putBoolean("trwa_bez_p3", p).commit() }
+    fun koniec(c: Context) { prefs(c).edit().remove("trwa").apply() }
+    fun zablokowany(c: Context): Boolean { sprawdz(c); return prefs(c).getString("blokada", null) == wersja(c) }
 }
 
 class KijkerStaat(val bron: BeeldBron, start: Int, val titel: String?, diashow: Boolean) {
@@ -747,7 +750,7 @@ private fun Video(a: Asset, staat: KijkerStaat, zrodlo: String = a.id, live: Boo
             .setPrioritizeTimeOverSizeThresholds(false)
             .setBackBuffer(0, false)
             .build()
-        val fabryka = if (!videoZonderPlaceholder) DefaultRenderersFactory(ctx) else object : DefaultRenderersFactory(ctx) {
+        val renderers = if (!videoZonderPlaceholder) DefaultRenderersFactory(ctx) else object : DefaultRenderersFactory(ctx) {
             override fun buildVideoRenderers(
                 context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector, enableDecoderFallback: Boolean,
                 eventHandler: Handler, eventListener: VideoRendererEventListener, allowedVideoJoiningTimeMs: Long, out: ArrayList<Renderer>,
@@ -758,13 +761,11 @@ private fun Video(a: Asset, staat: KijkerStaat, zrodlo: String = a.id, live: Boo
                 })
             }
         }
-        // Live Photo na Amlogic: dekoder programowy, z pominięciem sprzętowego sterownika
-        val renderers = if (live) fabryka.setMediaCodecSelector { mime, secure, tunel ->
-            val wszystkie = MediaCodecSelector.DEFAULT.getDecoderInfos(mime, secure, tunel)
-            wszystkie.filter { it.softwareOnly }.ifEmpty { wszystkie }
-        } else fabryka
         ExoPlayer.Builder(ctx, renderers).setLoadControl(buffers)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(Synology.polaczenia))).build()
+            .setMediaSourceFactory(DefaultMediaSourceFactory(
+                OkHttpDataSource.Factory(Synology.polaczenia).let { siec ->
+                    if (live && LiveBezpiecznik.bezP3(ctx)) androidx.media3.datasource.DataSource.Factory { LiveZrodlo(siec.createDataSource()) } else siec
+                })).build()
     }
     // Eigen weergave i.p.v. PlayerView: verhouding uit onVideoSizeChanged (bij 90°/270° al omgewisseld) en voor
     // gedraaide video's (staande telefoonvideo's, vaak MOV) een TextureView. Met een SurfaceView laat Android de
