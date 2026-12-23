@@ -438,7 +438,19 @@ fun Kijker(staat: KijkerStaat, opKaart: ((Asset) -> Unit)? = null, sluit: (Asset
     // z opóźnieniem, żeby szybkie przewijanie nie tworzyło dekoderów; bez autostartu, jeśli kiedyś zrestartował urządzenie
     LaunchedEffect(staat.index) {
         staat.liveGra = false
-        if (huidig?.live != null && !staat.diashow && !LiveBezpiecznik.zablokowany(ctx)) { delay(700); staat.liveGra = true }
+        val klip = huidig?.live
+        if (staat.diashow || LiveBezpiecznik.zablokowany(ctx)) return@LaunchedEffect
+        delay(250) // przy szybkim przewijaniu nic nie pobieramy
+        val popraw = LiveBezpiecznik.bezP3(ctx)
+        suspend fun pobierz(id: String) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { LiveSchowek.pobierz(android.net.Uri.parse(Immich.video(id)), popraw) }
+        }
+        if (klip != null) {
+            pobierz(klip) // odtwarzacz startuje dopiero z całym klipem w pamięci
+            delay(250)
+            staat.liveGra = true
+        }
+        staat.bron.op(staat.index + staat.richting)?.live?.let { pobierz(it) } // następne zdjęcie z wyprzedzeniem
     }
     LaunchedEffect(staat.komunikat) { if (staat.komunikat != null) { delay(3500); staat.komunikat = null } }
     // muzyka w tle pokazu slajdów (Ustawienia → Pokaz slajdów → Muzyka)
@@ -763,9 +775,8 @@ private fun Video(a: Asset, staat: KijkerStaat, zrodlo: String = a.id, live: Boo
         }
         ExoPlayer.Builder(ctx, renderers).setLoadControl(buffers)
             .setMediaSourceFactory(DefaultMediaSourceFactory(
-                OkHttpDataSource.Factory(Synology.polaczenia).let { siec ->
-                    if (live && LiveBezpiecznik.bezP3(ctx)) androidx.media3.datasource.DataSource.Factory { LiveZrodlo(siec.createDataSource()) } else siec
-                })).build()
+                if (live) LiveBezpiecznik.bezP3(ctx).let { popraw -> androidx.media3.datasource.DataSource.Factory { LiveZrodlo(popraw) } }
+                else OkHttpDataSource.Factory(Synology.polaczenia))).build()
     }
     // Eigen weergave i.p.v. PlayerView: verhouding uit onVideoSizeChanged (bij 90°/270° al omgewisseld) en voor
     // gedraaide video's (staande telefoonvideo's, vaak MOV) een TextureView. Met een SurfaceView laat Android de
