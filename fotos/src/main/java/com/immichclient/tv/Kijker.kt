@@ -759,7 +759,7 @@ private fun Video(a: Asset, staat: KijkerStaat, zrodlo: String = a.id, live: Boo
             }
         }
         // Live Photo na Amlogic: dekoder programowy, z pominięciem sprzętowego sterownika
-        val renderers = if (live && jestAmlogic) fabryka.setMediaCodecSelector { mime, secure, tunel ->
+        val renderers = if (live) fabryka.setMediaCodecSelector { mime, secure, tunel ->
             val wszystkie = MediaCodecSelector.DEFAULT.getDecoderInfos(mime, secure, tunel)
             wszystkie.filter { it.softwareOnly }.ifEmpty { wszystkie }
         } else fabryka
