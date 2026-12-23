@@ -154,6 +154,28 @@ import kotlinx.coroutines.launch
  */
 @Volatile var videoZonderPlaceholder = false
 
+private val jestAmlogic: Boolean by lazy {
+    runCatching {
+        android.media.MediaCodecList(android.media.MediaCodecList.ALL_CODECS).codecInfos.any { it.name.contains("amlogic", ignoreCase = true) }
+    }.getOrDefault(false)
+}
+
+/** Jeśli urządzenie zrestartowało się w trakcie Live Photo, wyłącza autostart (do następnej wersji aplikacji). */
+private object LiveBezpiecznik {
+    private fun prefs(c: Context) = c.getSharedPreferences("live_bezpiecznik", Context.MODE_PRIVATE)
+    private fun boot(c: Context) = android.provider.Settings.Global.getInt(c.contentResolver, android.provider.Settings.Global.BOOT_COUNT, 0)
+    private fun wersja(c: Context) = c.packageManager.getPackageInfo(c.packageName, 0).versionName.orEmpty()
+    // commit(), bo przy restarcie urządzenia apply() może nie zdążyć zapisać
+    fun start(c: Context) { prefs(c).edit().putInt("trwa", boot(c)).commit() }
+    fun koniec(c: Context) { prefs(c).edit().remove("trwa").apply() }
+    fun zablokowany(c: Context): Boolean {
+        val p = prefs(c)
+        val trwa = p.getInt("trwa", -1)
+        if (trwa != -1 && trwa != boot(c)) p.edit().remove("trwa").putString("blokada", wersja(c)).commit()
+        return p.getString("blokada", null) == wersja(c)
+    }
+}
+
 class KijkerStaat(val bron: BeeldBron, start: Int, val titel: String?, diashow: Boolean) {
     var index by mutableIntStateOf(start)
     var richting = 1
@@ -410,7 +432,11 @@ fun Kijker(staat: KijkerStaat, opKaart: ((Asset) -> Unit)? = null, sluit: (Asset
         }
     }
     // Live Photo: krótki film odtwarza się sam raz po otwarciu zdjęcia (nie w trakcie pokazu)
-    LaunchedEffect(staat.index) { staat.liveGra = huidig?.live != null && !staat.diashow }
+    // z opóźnieniem, żeby szybkie przewijanie nie tworzyło dekoderów; bez autostartu, jeśli kiedyś zrestartował urządzenie
+    LaunchedEffect(staat.index) {
+        staat.liveGra = false
+        if (huidig?.live != null && !staat.diashow && !LiveBezpiecznik.zablokowany(ctx)) { delay(700); staat.liveGra = true }
+    }
     LaunchedEffect(staat.komunikat) { if (staat.komunikat != null) { delay(3500); staat.komunikat = null } }
     // muzyka w tle pokazu slajdów (Ustawienia → Pokaz slajdów → Muzyka)
     MuzykaPokazu(grac = staat.diashow && !staat.speeltVideo)
@@ -721,7 +747,7 @@ private fun Video(a: Asset, staat: KijkerStaat, zrodlo: String = a.id, live: Boo
             .setPrioritizeTimeOverSizeThresholds(false)
             .setBackBuffer(0, false)
             .build()
-        val renderers = if (!videoZonderPlaceholder) DefaultRenderersFactory(ctx) else object : DefaultRenderersFactory(ctx) {
+        val fabryka = if (!videoZonderPlaceholder) DefaultRenderersFactory(ctx) else object : DefaultRenderersFactory(ctx) {
             override fun buildVideoRenderers(
                 context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector, enableDecoderFallback: Boolean,
                 eventHandler: Handler, eventListener: VideoRendererEventListener, allowedVideoJoiningTimeMs: Long, out: ArrayList<Renderer>,
@@ -732,6 +758,11 @@ private fun Video(a: Asset, staat: KijkerStaat, zrodlo: String = a.id, live: Boo
                 })
             }
         }
+        // Live Photo na Amlogic: dekoder programowy, z pominięciem sprzętowego sterownika
+        val renderers = if (live && jestAmlogic) fabryka.setMediaCodecSelector { mime, secure, tunel ->
+            val wszystkie = MediaCodecSelector.DEFAULT.getDecoderInfos(mime, secure, tunel)
+            wszystkie.filter { it.softwareOnly }.ifEmpty { wszystkie }
+        } else fabryka
         ExoPlayer.Builder(ctx, renderers).setLoadControl(buffers)
             .setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(Synology.polaczenia))).build()
     }
@@ -743,6 +774,7 @@ private fun Video(a: Asset, staat: KijkerStaat, zrodlo: String = a.id, live: Boo
     var verhouding by remember { mutableFloatStateOf(0f) }
     var gedraaid by remember { mutableStateOf(false) }
     DisposableEffect(a.id) {
+        if (live) LiveBezpiecznik.start(ctx)
         staat.videoFout = false; staat.videoFoutOpis = null
         verhouding = 0f; gedraaid = false
         var format: androidx.media3.common.Format? = null
@@ -804,6 +836,7 @@ private fun Video(a: Asset, staat: KijkerStaat, zrodlo: String = a.id, live: Boo
         onDispose {
             if (!live) Wznawianie.zapisz(ctx, a.id, speler.currentPosition, speler.duration)
             speler.removeListener(luister); speler.stop(); speler.release()
+            if (live) LiveBezpiecznik.koniec(ctx)
             if (staat.speler === speler) { staat.speler = null; staat.speeltVideo = false }
         }
     }
